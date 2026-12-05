@@ -1,0 +1,2708 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Segmentasi Simpul Transportasi Surabaya Raya</title>
+  <meta name="description" content="Dasbor statis visualisasi hasil K-Means clustering simpul transportasi massal (halte, stasiun, terminal) di Kota Surabaya, Kab. Sidoarjo, dan Kab. Gresik." />
+  <meta property="og:title" content="Segmentasi Simpul Transportasi Surabaya Raya" />
+  <meta property="og:description" content="Dasbor statis visualisasi hasil K-Means clustering simpul transportasi massal (halte, stasiun, terminal) di Surabaya Raya." />
+  <meta property="og:type" content="website" />
+
+  <!-- Google Fonts: Source Serif 4, IBM Plex Sans, IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet 1.9.4 (pinned) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Chart.js 4.4.7 (pinned) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin=""></script>
+
+  <!-- PapaParse 5.4.1 (pinned) -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" crossorigin=""></script>
+
+  <style>
+    :root {
+      --bg: #F5F2EA;
+      --panel: #FBF9F4;
+      --text: #1E2428;
+      --muted: #5E6670;
+      --border: #D8D2C4;
+      --accent: #B5452B;
+      --accent-hover: #963620;
+      --row-hover: #EFECE2;
+      --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 2px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--text);
+      color: var(--panel);
+      padding: 8px 14px;
+      font-size: 13px;
+      z-index: 2000;
+    }
+    .skip-link:focus {
+      left: 12px;
+      top: 12px;
+    }
+
+    /* Layout Container */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Bar (3-zone editorial contract) */
+    .topbar {
+      background-color: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      min-height: 60px;
+      padding: 10px 0;
+    }
+
+    .brand-mark {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      overflow-x: auto;
+    }
+
+    .nav-link {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 6px 2px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+    }
+
+    .nav-link[aria-current="page"],
+    .nav-link.is-active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 16px;
+      min-height: 40px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background-color: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .btn:hover {
+      background-color: var(--row-hover);
+      border-color: var(--muted);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #FFFFFF;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .btn-link {
+      background: none;
+      border: none;
+      padding: 4px 0;
+      min-height: auto;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .btn-link:hover {
+      color: var(--accent-hover);
+    }
+
+    /* Main Content */
+    main {
+      padding: 28px 0 48px;
+    }
+
+    /* Report Masthead */
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 32px;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .masthead-text {
+      max-width: 780px;
+    }
+
+    .masthead-kicker {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 6px;
+      letter-spacing: 0.01em;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-serif);
+      color: var(--text);
+      margin: 0;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    .masthead h1 {
+      font-size: clamp(1.6rem, 2.5vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .masthead-desc {
+      margin: 6px 0 0;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+
+    .dataset-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .dataset-meta-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* Error / Alert Banner */
+    .alert-box {
+      display: none;
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      background-color: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      color: var(--text);
+    }
+
+    .alert-box.is-visible {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .alert-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--accent);
+      margin: 0 0 3px;
+    }
+
+    .alert-msg {
+      font-size: 13.5px;
+      color: var(--text);
+      margin: 0;
+    }
+
+    /* Summary KPI Strip (strictly flat, unadorned, big number + small label) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+    }
+
+    .kpi-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-cell {
+        border-bottom: none;
+      }
+      .kpi-cell:last-child {
+        border-right: none;
+      }
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: var(--text);
+      margin: 0 0 4px;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Filter Toolbar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 16px 24px;
+      padding: 14px 18px;
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .select-input, .text-input {
+      height: 36px;
+      padding: 0 10px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .select-input {
+      min-width: 170px;
+      cursor: pointer;
+    }
+
+    .segmented-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background-color: var(--bg);
+      overflow: hidden;
+    }
+
+    .seg-btn {
+      height: 34px;
+      padding: 0 12px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .seg-btn:last-child {
+      border-right: none;
+    }
+
+    .seg-btn:hover {
+      background-color: var(--row-hover);
+      color: var(--text);
+    }
+
+    .seg-btn.is-active {
+      background-color: var(--text);
+      color: var(--panel);
+      font-weight: 600;
+    }
+
+    .filter-status {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      min-height: 36px;
+    }
+
+    /* Section Headings */
+    .section {
+      margin-bottom: 32px;
+    }
+
+    .section-header {
+      margin-bottom: 12px;
+    }
+
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 0 0 4px;
+    }
+
+    .section-title {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .section-subtitle {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    /* Panel */
+    .panel {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    /* Map + Legend Grid */
+    .map-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .map-container-wrap {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #map {
+      width: 100%;
+      height: 510px;
+      background-color: #EAE5D9;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .map-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 4px 2px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-panel {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .legend-heading {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 2px;
+    }
+
+    .legend-hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      text-align: left;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .legend-item:hover {
+      background-color: var(--row-hover);
+      border-color: var(--border);
+    }
+
+    .legend-item.is-selected {
+      background-color: var(--row-hover);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .legend-item.is-dimmed {
+      opacity: 0.48;
+    }
+
+    .legend-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .legend-item-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .legend-item-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .legend-divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 2px 0;
+    }
+
+    .size-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .size-legend-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .size-sample {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .selected-node-box {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .selected-node-box strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Profile Grid: Heatmap + Cluster Table */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    /* Heatmap Table */
+    .heatmap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .heatmap-table th,
+    .heatmap-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+    }
+
+    .heatmap-table th {
+      background-color: var(--bg);
+      font-weight: 600;
+      color: var(--text);
+      text-align: left;
+      font-size: 12px;
+      vertical-align: bottom;
+    }
+
+    .heatmap-table th.num-col {
+      text-align: center;
+      min-width: 84px;
+    }
+
+    .heatmap-cell {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .heatmap-scale-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .scale-steps {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .scale-swatch {
+      width: 24px;
+      height: 12px;
+      border: 1px solid var(--border);
+      display: inline-block;
+    }
+
+    /* Cluster Size & Rename Table */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .data-table th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background-color: var(--bg);
+      border-top: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .data-table th.is-right,
+    .data-table td.is-right {
+      text-align: right;
+    }
+
+    .mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cluster-name-input {
+      width: 100%;
+      min-width: 140px;
+      height: 32px;
+      padding: 4px 8px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .cluster-name-input:focus {
+      background-color: #FFFFFF;
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .cluster-id-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .chart-panel {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-finding {
+      font-family: var(--font-serif);
+      font-size: 17.5px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 4px;
+      text-wrap: balance;
+    }
+
+    .chart-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 260px;
+    }
+
+    /* Node Search & Sortable Table */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1 1 280px;
+      max-width: 400px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px 0 34px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: none;
+      border: none;
+      padding: 2px 0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sort-btn:hover,
+    .sort-btn.is-sorted {
+      color: var(--text);
+    }
+
+    .nodes-table tbody tr {
+      cursor: pointer;
+      transition: background-color 100ms ease;
+    }
+
+    .nodes-table tbody tr:hover {
+      background-color: var(--row-hover);
+    }
+
+    .nodes-table tbody tr.is-highlighted {
+      background-color: #EAE3D2;
+    }
+
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 12px;
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Methodology Page ("Catatan metode") */
+    .method-page {
+      display: none;
+      max-width: 760px;
+    }
+
+    .method-page.is-active {
+      display: block;
+    }
+
+    .dashboard-page.is-hidden {
+      display: none;
+    }
+
+    .method-article {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+    }
+
+    .method-article h2 {
+      font-size: 20px;
+      margin: 26px 0 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .method-article h2:first-of-type {
+      margin-top: 16px;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .method-article p {
+      margin: 0 0 12px;
+      font-size: 15px;
+      line-height: 1.68;
+      color: var(--text);
+      max-width: 70ch;
+    }
+
+    .method-article ul {
+      margin: 0 0 14px;
+      padding-left: 20px;
+      max-width: 68ch;
+    }
+
+    .method-article li {
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+
+    .method-callout {
+      padding: 14px 18px;
+      margin: 16px 0 20px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .method-callout-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--accent);
+      margin: 0 0 4px;
+    }
+
+    .schema-code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background-color: var(--bg);
+      padding: 2px 5px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Leaflet custom popup styling */
+    .leaflet-popup-content-wrapper {
+      background-color: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: none;
+      font-family: var(--font-sans);
+    }
+
+    .leaflet-popup-tip {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .popup-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+
+    .popup-dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 3px 12px;
+      font-size: 12.5px;
+    }
+
+    .popup-dl dt {
+      color: var(--muted);
+    }
+
+    .popup-dl dd {
+      margin: 0;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .custom-leaflet-marker {
+      background: transparent;
+      border: none;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 18px 0 28px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 24px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .map-grid {
+        grid-template-columns: 1fr;
+      }
+      .profile-grid {
+        grid-template-columns: 1fr;
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 0 16px;
+      }
+      .topbar-inner {
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        padding: 12px 0;
+      }
+      .topnav {
+        order: 3;
+        width: 100%;
+        gap: 18px;
+        padding-top: 4px;
+        border-top: 1px solid var(--border);
+      }
+      .dataset-meta {
+        align-items: flex-start;
+        text-align: left;
+      }
+      #map {
+        height: 360px;
+      }
+      .filter-status {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+      }
+      .method-article {
+        padding: 20px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#ringkasan" class="brand-mark" id="brandHomeLink">Atlas Simpul Surabaya Raya</a>
+
+      <nav class="topnav" aria-label="Navigasi utama">
+        <button type="button" class="nav-link is-active" data-nav="dashboard" data-target="ringkasan" aria-current="page">Peta &amp; Ringkasan</button>
+        <button type="button" class="nav-link" data-nav="dashboard" data-target="profil-klaster">Profil Klaster</button>
+        <button type="button" class="nav-link" data-nav="dashboard" data-target="sebaran-tabel">Sebaran &amp; Tabel</button>
+        <button type="button" class="nav-link" data-nav="metode" data-target="catatan-metode">Catatan Metode</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" id="loadCsvBtn" class="btn btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Muat data</span>
+        </button>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" class="sr-only" />
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- Error Alert -->
+    <div id="errorAlert" class="alert-box" role="alert" aria-live="polite">
+      <div>
+        <p class="alert-title" id="errorTitle">Berkas CSV tidak dapat diproses</p>
+        <p class="alert-msg" id="errorMessage"></p>
+      </div>
+      <button type="button" class="btn btn-sm" id="dismissErrorBtn">Tutup</button>
+    </div>
+
+    <!-- VIEW 1: DASBOR ANALISIS -->
+    <div id="dashboardView" class="dashboard-page">
+      <!-- Report Masthead -->
+      <div class="masthead" id="ringkasan">
+        <div class="masthead-text">
+          <p class="masthead-kicker">Laporan Eksplorasi Spasial · Segmentasi K-Means · Surabaya Raya</p>
+          <h1>Tipologi Simpul Transportasi Massal</h1>
+          <p class="masthead-desc">Pemetaan karakter kawasan dan atribut fasilitas halte, stasiun, dan terminal di Kota Surabaya, Kab. Sidoarjo, dan Kab. Gresik.</p>
+        </div>
+        <div class="dataset-meta">
+          <div id="datasetSourceText">Sumber aktif: Data contoh bawaan (30 simpul)</div>
+          <div class="dataset-meta-actions">
+            <button type="button" class="btn-link" id="downloadSampleBtn">Unduh contoh CSV</button>
+            <button type="button" class="btn-link" id="resetSampleBtn" hidden>Kembalikan data contoh</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary KPIs -->
+      <section aria-label="Ringkasan statistik simpul">
+        <div class="kpi-grid" id="kpiGrid"></div>
+      </section>
+
+      <!-- Filters -->
+      <section class="filter-bar" aria-label="Filter data simpul">
+        <div class="filter-group">
+          <label for="filterWilayah" class="filter-label">Wilayah</label>
+          <select id="filterWilayah" class="select-input">
+            <option value="ALL">Semua wilayah</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label" id="jenisGroupLabel">Jenis simpul</span>
+          <div class="segmented-group" role="group" aria-labelledby="jenisGroupLabel" id="filterJenisGroup">
+            <button type="button" class="seg-btn is-active" data-jenis="ALL">Semua</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label for="filterKlaster" class="filter-label">Klaster</label>
+          <select id="filterKlaster" class="select-input">
+            <option value="ALL">Semua klaster</option>
+          </select>
+        </div>
+
+        <div class="filter-status">
+          <span id="filterCountText">Menampilkan 30 dari 30 simpul</span>
+          <button type="button" class="btn btn-sm" id="resetFilterBtn" hidden>Reset filter</button>
+        </div>
+      </section>
+
+      <!-- Map + Interactive Legend -->
+      <section class="section" aria-labelledby="mapSectionHeading">
+        <div class="section-header">
+          <p class="section-kicker">Distribusi Spasial</p>
+          <h2 class="section-title" id="mapSectionHeading">Sebaran Geografis Simpul menurut Klaster</h2>
+        </div>
+
+        <div class="map-grid">
+          <div class="map-container-wrap">
+            <div id="map" role="region" aria-label="Peta interaktif simpul transportasi Surabaya Raya"></div>
+            <div class="map-caption">
+              <span>Klik penanda untuk melihat rincian simpul. Bentuk dan warna menunjukkan klaster; ukuran menunjukkan jenis simpul.</span>
+              <button type="button" class="btn-link" id="fitBoundsBtn">Pusatkan peta ke hasil filter</button>
+            </div>
+          </div>
+
+          <aside class="legend-panel" aria-label="Legenda peta dan penyaring klaster">
+            <div>
+              <h3 class="legend-heading">Legenda Klaster</h3>
+              <p class="legend-hint">Klik salah satu klaster untuk menyaring peta, grafik, dan tabel.</p>
+            </div>
+
+            <div class="legend-list" id="mapLegendList"></div>
+
+            <hr class="legend-divider" />
+
+            <div class="size-legend">
+              <div class="filter-label">Skala Ukuran Simpul</div>
+              <div class="size-legend-row" id="sizeLegendRow"></div>
+            </div>
+
+            <hr class="legend-divider" />
+
+            <div class="selected-node-box" id="selectedNodeInfo">
+              <strong>Simpul terpilih</strong>
+              Pilih titik pada peta atau baris pada tabel simpul untuk menyorot lokasi.
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Cluster Profile: Heatmap + Cluster Size Table -->
+      <section class="section" id="profil-klaster" aria-labelledby="heatmapFindingTitle">
+        <div class="section-header">
+          <p class="section-kicker">Profil Klaster</p>
+          <h2 class="section-title" id="heatmapFindingTitle">Profil rata-rata Z-score per klaster</h2>
+          <p class="section-subtitle" id="heatmapScopeNote">Dihitung langsung dari rata-rata kolom fitur Z-score pada simpul yang sedang tersaring. Anda dapat mengubah label nama klaster pada tabel di sebelah kanan.</p>
+        </div>
+
+        <div class="profile-grid">
+          <div class="panel">
+            <div class="table-wrap">
+              <table class="heatmap-table" id="heatmapTable">
+                <thead id="heatmapHead"></thead>
+                <tbody id="heatmapBody"></tbody>
+              </table>
+            </div>
+            <div class="heatmap-scale-bar">
+              <span>Skala Z-score rata-rata (biru: di bawah rata-rata global, merah: di atas rata-rata global)</span>
+              <div class="scale-steps" aria-hidden="true">
+                <span style="margin-right:4px;">-2,0</span>
+                <span class="scale-swatch" style="background:#3E6A8A;"></span>
+                <span class="scale-swatch" style="background:#6E91AA;"></span>
+                <span class="scale-swatch" style="background:#B5C8D6;"></span>
+                <span class="scale-swatch" style="background:#F5F2EA;"></span>
+                <span class="scale-swatch" style="background:#DFB2A6;"></span>
+                <span class="scale-swatch" style="background:#C97864;"></span>
+                <span class="scale-swatch" style="background:#B5452B;"></span>
+                <span style="margin-left:4px;">+2,0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-wrap">
+              <table class="data-table" id="clusterSummaryTable">
+                <thead>
+                  <tr>
+                    <th>Klaster</th>
+                    <th>Nama Klaster (dapat diedit)</th>
+                    <th class="is-right">Jumlah</th>
+                    <th class="is-right">Porsi</th>
+                    <th class="is-right">Skor Fas.</th>
+                  </tr>
+                </thead>
+                <tbody id="clusterSummaryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Distribution Charts -->
+      <section class="section" id="sebaran-tabel" aria-label="Grafik sebaran klaster">
+        <div class="charts-grid">
+          <div class="chart-panel">
+            <h2 class="chart-finding" id="wilayahChartTitle">Sebaran klaster per wilayah</h2>
+            <p class="chart-sub" id="wilayahChartSub">Proporsi jumlah simpul per klaster pada masing-masing wilayah administratif.</p>
+            <div class="chart-canvas-wrap">
+              <canvas id="wilayahChart" aria-label="Grafik batang horizontal bertumpuk sebaran klaster per wilayah"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-panel">
+            <h2 class="chart-finding" id="jenisChartTitle">Sebaran klaster per jenis simpul</h2>
+            <p class="chart-sub" id="jenisChartSub">Komposisi klaster menurut tipe prasarana (halte, stasiun, terminal).</p>
+            <div class="chart-canvas-wrap">
+              <canvas id="jenisChart" aria-label="Grafik batang horizontal bertumpuk sebaran klaster per jenis simpul"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Searchable & Sortable Nodes Table -->
+      <section class="section" aria-labelledby="nodesTableHeading">
+        <div class="section-header">
+          <p class="section-kicker">Daftar Rinci Simpul</p>
+          <h2 class="section-title" id="nodesTableHeading">Tabel Atribut Simpul Terklaster</h2>
+        </div>
+
+        <div class="panel">
+          <div class="table-toolbar">
+            <div class="search-box">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <label for="tableSearchInput" class="sr-only">Cari simpul</label>
+              <input type="search" id="tableSearchInput" class="search-input" placeholder="Cari nama simpul, kecamatan, atau node ID..." />
+            </div>
+            <div class="mono-num" style="font-size:13px;color:var(--muted);" id="tableMatchCount">30 baris</div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table nodes-table" id="nodesTable">
+              <thead>
+                <tr>
+                  <th><button type="button" class="sort-btn" data-sort="node_id">ID <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="nama">Nama Simpul <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="jenis_simpul">Jenis <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="wilayah">Wilayah <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="kecamatan">Kecamatan <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="klaster">Klaster <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th class="is-right"><button type="button" class="sort-btn is-sorted" data-sort="skor_fasilitas">Skor Fasilitas <span class="sort-ind" aria-hidden="true"></span></button></th>
+                </tr>
+              </thead>
+              <tbody id="nodesTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar" id="paginationBar">
+            <span id="paginationInfo">Menampilkan 1–25 dari 30 simpul</span>
+            <div class="pagination-controls">
+              <button type="button" class="btn btn-sm" id="prevPageBtn">Sebelumnya</button>
+              <button type="button" class="btn btn-sm" id="nextPageBtn">Berikutnya</button>
+              <button type="button" class="btn btn-sm" id="toggleAllRowsBtn">Tampilkan semua</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: HALAMAN CATATAN METODE -->
+    <section id="methodView" class="method-page" aria-labelledby="methodPageTitle">
+      <div class="masthead">
+        <div class="masthead-text">
+          <p class="masthead-kicker">Lampiran Teknis &amp; Metodologi</p>
+          <h1 id="methodPageTitle">Catatan Metode &amp; Batasan Interpretasi</h1>
+          <p class="masthead-desc">Panduan pembacaan hasil segmentasi K-Means untuk kajian akademik dan perencanaan transportasi di Surabaya Raya.</p>
+        </div>
+        <div>
+          <button type="button" class="btn" id="backToDashboardBtn">Kembali ke dasbor</button>
+        </div>
+      </div>
+
+      <article class="method-article">
+        <div class="method-callout">
+          <p class="method-callout-title">Peringatan Penting dalam Pengambilan Keputusan</p>
+          <p style="margin-bottom:0;">Hasil klastering ini semata-mata menggambarkan <strong>karakteristik kawasan di sekitar simpul</strong> serta profil atribut terukur dalam data. Pengelompokan ini <strong>TIDAK membuktikan simpul mana yang paling membutuhkan dana</strong>, subsidi operasional, atau prioritas investasi infrastruktur secara kausal.</p>
+        </div>
+
+        <h2>1. Cakupan Analisis dan Logika K-Means</h2>
+        <p>Dasbor ini memvisualisasikan keluaran algoritma <em>K-Means clustering</em> pada simpul transportasi massal (halte bus/angkutan pengumpan, stasiun kereta api, dan terminal penumpang) di wilayah aglomerasi Surabaya Raya yang mencakup Kota Surabaya, Kabupaten Sidoarjo, dan Kabupaten Gresik.</p>
+        <p>Setiap klaster terbentuk berdasarkan kedekatan vektor fitur yang telah distandardisasi menjadi nilai Z-score (<span class="schema-code">z_*</span>). Nilai Z-score positif menandakan rata-rata fitur klaster tersebut berada di atas rata-rata seluruh simpul dalam himpunan data, sedangkan nilai negatif berada di bawah rata-rata.</p>
+
+        <h2>2. Keterbatasan Granularitas Data BPS</h2>
+        <p>Indikator demografis maupun sosial-ekonomi yang diturunkan dari publikasi Badan Pusat Statistik (BPS) memiliki resolusi spasial tingkat kecamatan. Oleh karena itu, <strong>seluruh fitur BPS bernilai sama untuk setiap simpul yang berada di dalam kecamatan yang sama</strong>.</p>
+        <p>Implikasinya bagi pembacaan hasil:</p>
+        <ul>
+          <li>Perbedaan mikro antarhalte di dalam satu kecamatan (misalnya antara ruas jalan komersial dan kawasan permukiman di kecamatan yang sama) tidak tercermin dari variabel BPS, melainkan hanya dari variabel lokal simpul atau jaringan jalan.</li>
+          <li>Kecamatan dengan luas wilayah besar di Kab. Sidoarjo atau Kab. Gresik dapat menyamaratakan kepadatan pada simpul yang sesungguhnya terletak di koridor padat maupun koridor lengang.</li>
+        </ul>
+
+        <h2>3. Ketimpangan Kelengkapan Tag OpenStreetMap (OSM)</h2>
+        <p>Fitur lingkungan binaan dan fasilitas sekitar simpul yang diekstrak dari OpenStreetMap sangat bergantung pada partisipasi pemetaan sukarela. <strong>Kelengkapan tag OSM berbeda antarwilayah</strong> di Surabaya Raya.</p>
+        <ul>
+          <li>Kawasan pusat Kota Surabaya umumnya memiliki tingkat kelengkapan tag (titik fasilitas komersial, trotoar, penyeberangan, dan rute angkutan) yang lebih padat dibandingkan wilayah pinggiran di Kab. Sidoarjo atau Kab. Gresik.</li>
+          <li>Nilai Z-score rendah pada fitur berbasis OSM di luar pusat kota dapat mencerminkan keterbatasan pelabelan peta (<em>mapping gap</em>), bukan semata-mata ketiadaan aktivitas atau fasilitas di lapangan.</li>
+        </ul>
+
+        <h2>4. Cara Menghitung Angka dan Verifikasi Berkas CSV</h2>
+        <p>Seluruh metrik ringkasan, proporsi klaster, rata-rata Z-score pada heatmap, dan kalimat temuan grafik dihitung secara langsung di peramban dari berkas CSV <span class="schema-code">nodes_clustered</span> yang dimuat—tanpa pemrosesan server dan tanpa penyisipan angka statis.</p>
+        <p>Kolom wajib yang harus tersedia dalam berkas CSV unggahan pengguna:</p>
+        <ul>
+          <li>Identitas &amp; lokasi: <span class="schema-code">node_id</span>, <span class="schema-code">nama</span>, <span class="schema-code">jenis_simpul</span> (<span class="schema-code">halte</span> / <span class="schema-code">stasiun</span> / <span class="schema-code">terminal</span>), <span class="schema-code">wilayah</span>, <span class="schema-code">kecamatan</span>, <span class="schema-code">lat</span>, <span class="schema-code">lon</span>.</li>
+          <li>Atribut hasil: <span class="schema-code">skor_fasilitas</span> (numerik), <span class="schema-code">klaster</span> (bilangan bulat <span class="schema-code">0..k-1</span>).</li>
+          <li>Fitur profil klaster: minimal satu kolom berawalan <span class="schema-code">z_</span> berisi nilai Z-score numerik.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Dasbor Segmentasi Simpul Transportasi Massal Surabaya Raya (Statis, Pemrosesan Sisi Klien)</span>
+      <span>Peta dasar: © OpenStreetMap contributors</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. KONSTANTA PALET, BENTUK & DATA CONTOH BAWAAN (30 BARIS)
+      // =========================================================================
+      var CLUSTER_COLORS = [
+        '#B5452B',
+        '#2F5D50',
+        '#D9A441',
+        '#3E6A8A',
+        '#8A5A83',
+        '#6B7B3A',
+        '#C97B84',
+        '#5F5F5F'
+      ];
+
+      var CLUSTER_SHAPES = [
+        'circle',
+        'square',
+        'diamond',
+        'triangle-up',
+        'triangle-down',
+        'hexagon',
+        'pentagon',
+        'cross'
+      ];
+
+      var REQUIRED_COLUMNS = [
+        'node_id',
+        'nama',
+        'jenis_simpul',
+        'wilayah',
+        'kecamatan',
+        'lat',
+        'lon',
+        'skor_fasilitas',
+        'klaster'
+      ];
+
+      // 30 baris data contoh realistis Surabaya Raya (Kota Surabaya, Kab. Sidoarjo, Kab. Gresik)
+      var SAMPLE_CSV_TEXT = [
+        'node_id,nama,jenis_simpul,wilayah,kecamatan,lat,lon,skor_fasilitas,klaster,z_kepadatan_penduduk,z_aktivitas_komersial,z_akses_arteri,z_konektivitas_rute,z_kelengkapan_osm',
+        'SBY-H01,Halte Tunjungan,halte,Kota Surabaya,Genteng,-7.2612,112.7376,78.4,0,1.35,1.68,0.85,0.62,1.54',
+        'SBY-H02,Halte Basuki Rahmat,halte,Kota Surabaya,Genteng,-7.2673,112.7418,76.0,0,1.35,1.62,0.92,0.58,1.49',
+        'SBY-H03,Halte Rajawali,halte,Kota Surabaya,Krembangan,-7.2356,112.7367,71.2,0,1.18,1.29,0.71,0.65,1.21',
+        'SBY-H04,Halte Darmo,halte,Kota Surabaya,Wonokromo,-7.2848,112.7393,73.8,0,1.12,1.24,0.88,0.60,1.30',
+        'SBY-H05,Halte Siwalankerto,halte,Kota Surabaya,Wonocolo,-7.3358,112.7302,68.5,0,0.95,0.98,1.02,0.48,0.92',
+        'SBY-H06,Halte Unair Kampus C,halte,Kota Surabaya,Mulyorejo,-7.2683,112.7847,70.4,0,0.88,1.05,0.45,0.42,1.18',
+        'SBY-S01,Stasiun Surabaya Gubeng,stasiun,Kota Surabaya,Gubeng,-7.2654,112.7520,92.5,1,1.08,1.32,1.28,1.76,1.38',
+        'SBY-S02,Stasiun Surabaya Pasar Turi,stasiun,Kota Surabaya,Bubutan,-7.2485,112.7310,89.8,1,1.21,1.18,1.22,1.64,1.25',
+        'SBY-S03,Stasiun Wonokromo,stasiun,Kota Surabaya,Wonokromo,-7.3023,112.7381,84.2,1,1.12,0.96,1.34,1.48,1.05',
+        'SBY-T01,Terminal Joyoboyo,terminal,Kota Surabaya,Wonokromo,-7.2991,112.7366,86.0,1,1.12,1.02,1.38,1.59,1.10',
+        'SDA-T01,Terminal Purabaya Bungurasih,terminal,Kab. Sidoarjo,Waru,-7.3522,112.7244,94.0,1,0.64,0.88,1.62,1.89,0.72',
+        'SDA-S01,Stasiun Sidoarjo,stasiun,Kab. Sidoarjo,Sidoarjo,-7.4567,112.7128,81.5,1,0.38,0.74,0.95,1.35,0.41',
+        'GRS-T01,Terminal Bunder,terminal,Kab. Gresik,Kebomas,-7.1636,112.6077,80.2,1,-0.15,0.22,1.45,1.42,-0.12',
+        'SBY-H07,Halte ITS Bundaran,halte,Kota Surabaya,Sukolilo,-7.2821,112.7905,64.8,2,0.42,-0.18,0.24,-0.12,0.65',
+        'SBY-H08,Halte Pakuwon Indah,halte,Kota Surabaya,Wiyung,-7.2889,112.6754,66.2,2,-0.12,0.62,0.42,-0.34,0.18',
+        'SBY-T02,Terminal Bratang,terminal,Kota Surabaya,Gubeng,-7.2974,112.7623,72.4,2,1.08,0.48,0.52,0.38,0.55',
+        'SBY-H09,Halte Rungkut Industri,halte,Kota Surabaya,Rungkut,-7.3264,112.7615,58.6,2,0.31,-0.34,0.68,-0.22,-0.08',
+        'SDA-S02,Stasiun Waru,stasiun,Kab. Sidoarjo,Waru,-7.3563,112.7289,67.4,2,0.64,0.15,0.84,0.25,-0.19',
+        'SDA-H01,Halte Pondok Tjandra,halte,Kab. Sidoarjo,Waru,-7.3456,112.7681,56.2,2,0.64,-0.42,0.31,-0.48,-0.44',
+        'SDA-S03,Stasiun Gedangan,stasiun,Kab. Sidoarjo,Gedangan,-7.3886,112.7276,63.5,2,0.22,-0.29,0.72,0.12,-0.38',
+        'SDA-H02,Halte Alun-Alun Sidoarjo,halte,Kab. Sidoarjo,Sidoarjo,-7.4461,112.7183,57.8,2,0.38,0.44,0.29,-0.15,-0.21',
+        'GRS-H01,Halte Icon Mall Kebomas,halte,Kab. Gresik,Kebomas,-7.1682,112.6251,60.8,2,-0.15,0.38,0.62,-0.41,-0.27',
+        'GRS-H02,Halte Alun-Alun Gresik,halte,Kab. Gresik,Gresik,-7.1563,112.6554,55.5,2,-0.48,-0.22,-0.56,-0.78,-0.84',
+        'SBY-T03,Terminal Tambak Osowilangun,terminal,Kota Surabaya,Benowo,-7.2244,112.6606,69.0,3,-1.28,-1.05,0.34,0.18,-0.88',
+        'SBY-S04,Stasiun Kandangan,stasiun,Kota Surabaya,Benowo,-7.2484,112.6584,54.2,3,-1.28,-1.18,-0.22,-0.45,-0.96',
+        'SDA-T02,Terminal Larangan,terminal,Kab. Sidoarjo,Candi,-7.4685,112.7145,59.4,3,-0.62,-0.74,-0.15,-0.32,-1.04',
+        'SDA-S04,Stasiun Porong,stasiun,Kab. Sidoarjo,Porong,-7.5416,112.6957,52.0,3,-1.04,-0.96,-0.48,-0.64,-1.22',
+        'GRS-S01,Stasiun Indro,stasiun,Kab. Gresik,Kebomas,-7.1856,112.6489,51.2,3,-0.85,-1.12,-0.64,-0.86,-1.15',
+        'GRS-S02,Stasiun Cerme,stasiun,Kab. Gresik,Cerme,-7.2248,112.5671,44.8,3,-1.64,-1.48,-1.12,-1.05,-1.48',
+        'GRS-H03,Halte Manyar Terminal,halte,Kab. Gresik,Manyar,-7.1245,112.6138,49.5,3,-1.18,-0.92,-0.44,-0.72,-1.08'
+      ].join('\n');
+
+      // =========================================================================
+      // 2. STATE APLIKASI (DI MEMORI HALAMAN)
+      // =========================================================================
+      var state = {
+        allNodes: [],
+        zColumns: [],
+        clusterIds: [],
+        clusterNames: {},
+        sourceLabel: 'Data contoh bawaan',
+        isCustomFile: false,
+        filters: {
+          wilayah: 'ALL',
+          jenis: 'ALL',
+          klaster: 'ALL'
+        },
+        searchQuery: '',
+        sortBy: 'skor_fasilitas',
+        sortDir: 'desc',
+        page: 1,
+        pageSize: 25,
+        showAllRows: false,
+        selectedNodeId: null,
+        activeView: 'dashboard'
+      };
+
+      var mapInstance = null;
+      var markersLayer = null;
+      var markerLookup = {};
+      var wilayahChartInstance = null;
+      var jenisChartInstance = null;
+
+      // =========================================================================
+      // 3. FUNGSI UTILITAS & BANTU
+      // =========================================================================
+      function getClusterColor(clusterId) {
+        var idx = Math.abs(Number(clusterId)) % CLUSTER_COLORS.length;
+        return CLUSTER_COLORS[idx];
+      }
+
+      function getClusterShape(clusterId) {
+        var idx = Math.abs(Number(clusterId)) % CLUSTER_SHAPES.length;
+        return CLUSTER_SHAPES[idx];
+      }
+
+      function getClusterLabel(clusterId) {
+        var key = String(clusterId);
+        if (state.clusterNames[key] && state.clusterNames[key].trim() !== '') {
+          return state.clusterNames[key].trim();
+        }
+        return 'Klaster ' + key;
+      }
+
+      function formatFeatureLabel(colName) {
+        return colName
+          .replace(/^z_/, '')
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      }
+
+      function formatJenisLabel(jenis) {
+        if (!jenis) return '-';
+        var low = String(jenis).toLowerCase();
+        return low.charAt(0).toUpperCase() + low.slice(1);
+      }
+
+      function formatDecimal(num, digits) {
+        if (!isFinite(num)) return '-';
+        return num.toFixed(digits === undefined ? 2 : digits).replace('.', ',');
+      }
+
+      function formatSignedZ(num) {
+        if (!isFinite(num)) return '-';
+        var s = num.toFixed(2).replace('.', ',');
+        return num > 0 ? '+' + s : s;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Membuat SVG geometris sebagai pembeda selain warna (aksesibilitas)
+      function renderShapeSvg(shape, color, sizePx, strokeColor) {
+        var s = sizePx || 14;
+        var stroke = strokeColor || '#FBF9F4';
+        var sw = sizePx <= 12 ? 1.4 : 1.7;
+        var inner = '';
+
+        if (shape === 'circle') {
+          inner = '<circle cx="12" cy="12" r="8.5" fill="' + color + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+        } else if (shape === 'square') {
+          inner = '<rect x="4" y="4" width="16" height="16" rx="1" fill="' + color + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+        } else if (shape === 'diamond') {
+          inner = '<polygon points="12,2.5 21.5,12 12,21.5 2.5,12" fill="' + color + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+        } else if (shape === 'triangle-up') {
+          inner = '<polygon points="12,3 21,20 3,20" fill="' + color + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+        } else if (shape === 'triangle-down') {
+          inner = '<polygon points="3,4 21,4 12,21" fill="' + color + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+        } else if (shape === 'hexagon') {
+          inner = '<polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2" fill="' + color + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+        } else if (shape === 'pentagon') {
+          inner = '<polygon points="12,2.5 21,9.2 17.5,20 6.5,20 3,9.2" fill="' + color + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+        } else {
+          inner = '<polygon points="9,3 15,3 15,9 21,9 21,15 15,15 15,21 9,21 9,15 3,15 3,9 9,9" fill="' + color + '" stroke="' + stroke + '" stroke-width="' + sw + '" />';
+        }
+
+        return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex-shrink:0;">' + inner + '</svg>';
+      }
+
+      // Skala warna divergen merah-biru kalem untuk heatmap Z-score
+      function interpolateHex(hex1, hex2, t) {
+        var c1 = parseInt(hex1.slice(1), 16);
+        var c2 = parseInt(hex2.slice(1), 16);
+        var r1 = (c1 >> 16) & 255, g1 = (c1 >> 8) & 255, b1 = c1 & 255;
+        var r2 = (c2 >> 16) & 255, g2 = (c2 >> 8) & 255, b2 = c2 & 255;
+        var r = Math.round(r1 + (r2 - r1) * t);
+        var g = Math.round(g1 + (g2 - g1) * t);
+        var b = Math.round(b1 + (b2 - b1) * t);
+        return { r: r, g: g, b: b, css: 'rgb(' + r + ',' + g + ',' + b + ')' };
+      }
+
+      function relativeLuminance(r, g, b) {
+        var a = [r, g, b].map(function (v) {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+      }
+
+      function getHeatmapCellStyle(zVal) {
+        var clamped = Math.max(-2.0, Math.min(2.0, zVal));
+        var rgb;
+        if (clamped < 0) {
+          rgb = interpolateHex('#F5F2EA', '#3E6A8A', Math.abs(clamped) / 2.0);
+        } else {
+          rgb = interpolateHex('#F5F2EA', '#B5452B', clamped / 2.0);
+        }
+        var lum = relativeLuminance(rgb.r, rgb.g, rgb.b);
+        // Pilih teks dengan rasio kontras WCAG >= 4.5:1
+        var textColor = lum < 0.36 ? '#FBF9F4' : '#1E2428';
+        return { bg: rgb.css, fg: textColor };
+      }
+
+      // =========================================================================
+      // 4. PARSING & VALIDASI CSV (PAPAPARSE)
+      // =========================================================================
+      function showError(title, message) {
+        document.getElementById('errorTitle').textContent = title;
+        document.getElementById('errorMessage').textContent = message;
+        document.getElementById('errorAlert').classList.add('is-visible');
+      }
+
+      function hideError() {
+        document.getElementById('errorAlert').classList.remove('is-visible');
+      }
+
+      function parseAndLoadCsv(csvText, sourceLabel, isCustom) {
+        if (typeof Papa === 'undefined') {
+          showError('Pustaka PapaParse belum termuat', 'Periksa koneksi internet untuk memuat PapaParse dari CDN, lalu muat ulang halaman.');
+          return false;
+        }
+
+        var parsed = Papa.parse(csvText.trim(), {
+          header: true,
+          skipEmptyLines: true,
+          transformHeader: function (h) { return h.trim(); }
+        });
+
+        if (parsed.errors && parsed.errors.length > 0 && (!parsed.data || parsed.data.length === 0)) {
+          showError('Format berkas CSV tidak valid', 'PapaParse gagal membaca struktur CSV: ' + parsed.errors[0].message);
+          return false;
+        }
+
+        var fields = (parsed.meta && parsed.meta.fields) ? parsed.meta.fields : [];
+        if (fields.length === 0 || !parsed.data || parsed.data.length === 0) {
+          showError('Berkas CSV kosong', 'Pastikan berkas CSV memiliki baris header dan minimal satu baris data simpul.');
+          return false;
+        }
+
+        var missingCols = REQUIRED_COLUMNS.filter(function (col) {
+          return fields.indexOf(col) === -1;
+        });
+
+        if (missingCols.length > 0) {
+          showError(
+            'Kolom wajib tidak ditemukan',
+            'Berkas CSV tidak memuat kolom wajib: ' + missingCols.join(', ') + '. Gunakan struktur nodes_clustered.'
+          );
+          return false;
+        }
+
+        var zCols = fields.filter(function (col) {
+          return col.indexOf('z_') === 0;
+        });
+
+        if (zCols.length === 0) {
+          showError(
+            'Kolom fitur Z-score tidak ditemukan',
+            'Berkas CSV harus memiliki minimal satu kolom fitur berawalan "z_" untuk menyusun profil klaster.'
+          );
+          return false;
+        }
+
+        var validRows = [];
+        var invalidCount = 0;
+
+        parsed.data.forEach(function (row) {
+          var lat = parseFloat(row.lat);
+          var lon = parseFloat(row.lon);
+          var klaster = parseInt(row.klaster, 10);
+          var skor = parseFloat(row.skor_fasilitas);
+
+          if (
+            !row.node_id || !row.nama || !row.wilayah || !row.kecamatan ||
+            !isFinite(lat) || !isFinite(lon) ||
+            lat < -90 || lat > 90 || lon < -180 || lon > 180 ||
+            isNaN(klaster) || klaster < 0
+          ) {
+            invalidCount++;
+            return;
+          }
+
+          var zValues = {};
+          var zValid = true;
+          zCols.forEach(function (col) {
+            var val = parseFloat(row[col]);
+            if (!isFinite(val)) {
+              zValid = false;
+            }
+            zValues[col] = val;
+          });
+
+          if (!zValid) {
+            invalidCount++;
+            return;
+          }
+
+          validRows.push({
+            node_id: String(row.node_id).trim(),
+            nama: String(row.nama).trim(),
+            jenis_simpul: String(row.jenis_simpul || 'halte').trim().toLowerCase(),
+            wilayah: String(row.wilayah).trim(),
+            kecamatan: String(row.kecamatan).trim(),
+            lat: lat,
+            lon: lon,
+            skor_fasilitas: isFinite(skor) ? skor : 0,
+            klaster: klaster,
+            z: zValues
+          });
+        });
+
+        if (validRows.length === 0) {
+          showError(
+            'Tidak ada baris data yang valid',
+            'Seluruh baris gagal divalidasi (periksa nilai koordinat lat/lon, angka klaster 0..k-1, dan nilai numerik z_*).'
+          );
+          return false;
+        }
+
+        hideError();
+        if (invalidCount > 0) {
+          showError(
+            'Sebagian baris dilewati',
+            invalidCount + ' baris tidak diproses karena koordinat, klaster, atau nilai Z-score tidak valid. Sebanyak ' + validRows.length + ' simpul tetap ditampilkan.'
+          );
+        }
+
+        state.allNodes = validRows;
+        state.zColumns = zCols;
+        state.sourceLabel = sourceLabel;
+        state.isCustomFile = Boolean(isCustom);
+
+        // Kumpulkan klaster unik terurut 0..k-1
+        var clusterSet = {};
+        validRows.forEach(function (n) { clusterSet[n.klaster] = true; });
+        state.clusterIds = Object.keys(clusterSet).map(Number).sort(function (a, b) { return a - b; });
+
+        // Reset nama klaster di memori halaman saat dataset baru dimuat
+        state.clusterNames = {};
+        state.clusterIds.forEach(function (cid) {
+          state.clusterNames[String(cid)] = 'Klaster ' + cid;
+        });
+
+        // Reset filter & tabel
+        state.filters = { wilayah: 'ALL', jenis: 'ALL', klaster: 'ALL' };
+        state.searchQuery = '';
+        state.page = 1;
+        state.selectedNodeId = null;
+        document.getElementById('tableSearchInput').value = '';
+
+        populateFilterControls();
+        renderAll(true);
+        return true;
+      }
+
+      // =========================================================================
+      // 5. FILTER & PENGOLAHAN DATA DINAMIS
+      // =========================================================================
+      function getFilteredNodes() {
+        return state.allNodes.filter(function (node) {
+          if (state.filters.wilayah !== 'ALL' && node.wilayah !== state.filters.wilayah) return false;
+          if (state.filters.jenis !== 'ALL' && node.jenis_simpul !== state.filters.jenis) return false;
+          if (state.filters.klaster !== 'ALL' && String(node.klaster) !== String(state.filters.klaster)) return false;
+          return true;
+        });
+      }
+
+      function getUniqueValues(field) {
+        var map = {};
+        var list = [];
+        state.allNodes.forEach(function (n) {
+          var v = n[field];
+          if (!map[v]) {
+            map[v] = true;
+            list.push(v);
+          }
+        });
+        return list;
+      }
+
+      function populateFilterControls() {
+        var wilayahSelect = document.getElementById('filterWilayah');
+        var wilayahList = getUniqueValues('wilayah');
+        wilayahSelect.innerHTML = '<option value="ALL">Semua wilayah</option>' +
+          wilayahList.map(function (w) {
+            return '<option value="' + escapeHtml(w) + '">' + escapeHtml(w) + '</option>';
+          }).join('');
+
+        var jenisGroup = document.getElementById('filterJenisGroup');
+        var jenisList = getUniqueValues('jenis_simpul').sort();
+        jenisGroup.innerHTML = '<button type="button" class="seg-btn is-active" data-jenis="ALL">Semua</button>' +
+          jenisList.map(function (j) {
+            return '<button type="button" class="seg-btn" data-jenis="' + escapeHtml(j) + '">' + escapeHtml(formatJenisLabel(j)) + '</button>';
+          }).join('');
+
+        updateClusterDropdownOptions();
+      }
+
+      function updateClusterDropdownOptions() {
+        var klasterSelect = document.getElementById('filterKlaster');
+        var currentVal = state.filters.klaster;
+        klasterSelect.innerHTML = '<option value="ALL">Semua klaster</option>' +
+          state.clusterIds.map(function (cid) {
+            return '<option value="' + cid + '">' + escapeHtml(getClusterLabel(cid)) + '</option>';
+          }).join('');
+        klasterSelect.value = currentVal;
+      }
+
+      function hasActiveFilter() {
+        return state.filters.wilayah !== 'ALL' || state.filters.jenis !== 'ALL' || state.filters.klaster !== 'ALL';
+      }
+
+      // =========================================================================
+      // 6. RENDER RINGKASAN (KPI)
+      // =========================================================================
+      function renderKpis(filteredNodes) {
+        var totalNodes = state.allNodes.length;
+        var filteredCount = filteredNodes.length;
+        var isFiltered = hasActiveFilter();
+
+        var activeClusters = {};
+        filteredNodes.forEach(function (n) { activeClusters[n.klaster] = true; });
+        var activeClusterCount = Object.keys(activeClusters).length;
+
+        var wilayahList = getUniqueValues('wilayah');
+        var wilayahCounts = {};
+        var wilayahTotalCounts = {};
+        wilayahList.forEach(function (w) {
+          wilayahCounts[w] = 0;
+          wilayahTotalCounts[w] = 0;
+        });
+        state.allNodes.forEach(function (n) { wilayahTotalCounts[n.wilayah]++; });
+        filteredNodes.forEach(function (n) { wilayahCounts[n.wilayah]++; });
+
+        var html = '';
+        html += '<div class="kpi-cell">' +
+          '<p class="kpi-value">' + filteredCount + '</p>' +
+          '<p class="kpi-label">Jumlah simpul' + (isFiltered ? ' tersaring' : '') + '</p>' +
+          (isFiltered ? '<div class="kpi-sub">dari ' + totalNodes + ' total simpul</div>' : '') +
+          '</div>';
+
+        html += '<div class="kpi-cell">' +
+          '<p class="kpi-value">' + activeClusterCount + '</p>' +
+          '<p class="kpi-label">Jumlah klaster' + (isFiltered ? ' aktif' : '') + '</p>' +
+          (isFiltered ? '<div class="kpi-sub">dari ' + state.clusterIds.length + ' klaster dataset</div>' : '') +
+          '</div>';
+
+        wilayahList.forEach(function (w) {
+          html += '<div class="kpi-cell">' +
+            '<p class="kpi-value">' + wilayahCounts[w] + '</p>' +
+            '<p class="kpi-label">' + escapeHtml(w) + '</p>' +
+            (isFiltered ? '<div class="kpi-sub">dari ' + wilayahTotalCounts[w] + ' total</div>' : '') +
+            '</div>';
+        });
+
+        document.getElementById('kpiGrid').innerHTML = html;
+
+        // Status teks di toolbar filter & sumber data
+        document.getElementById('filterCountText').textContent =
+          'Menampilkan ' + filteredCount + ' dari ' + totalNodes + ' simpul';
+        document.getElementById('resetFilterBtn').hidden = !isFiltered;
+        document.getElementById('datasetSourceText').textContent =
+          'Sumber aktif: ' + state.sourceLabel + ' (' + totalNodes + ' simpul)';
+        document.getElementById('resetSampleBtn').hidden = !state.isCustomFile;
+      }
+
+      // =========================================================================
+      // 7. PETA LEAFLET & LEGENDA KLIK
+      // =========================================================================
+      function initMap() {
+        if (typeof L === 'undefined') {
+          document.getElementById('map').innerHTML = '<div style="padding:24px;color:#5E6670;">Pustaka Leaflet belum dapat dimuat dari CDN. Periksa koneksi jaringan Anda.</div>';
+          return;
+        }
+        mapInstance = L.map('map', {
+          center: [-7.295, 112.715],
+          zoom: 11,
+          zoomControl: true
+        });
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(mapInstance);
+
+        markersLayer = L.layerGroup().addTo(mapInstance);
+      }
+
+      function getMarkerSizeByJenis(jenis) {
+        if (jenis === 'halte') return 11;
+        if (jenis === 'stasiun') return 17;
+        return 19; // terminal atau tipe besar lain
+      }
+
+      function renderMap(filteredNodes, shouldFitBounds) {
+        if (!mapInstance || !markersLayer) return;
+        markersLayer.clearLayers();
+        markerLookup = {};
+
+        var bounds = [];
+
+        filteredNodes.forEach(function (node) {
+          var size = getMarkerSizeByJenis(node.jenis_simpul);
+          var color = getClusterColor(node.klaster);
+          var shape = getClusterShape(node.klaster);
+          var svg = renderShapeSvg(shape, color, size, '#FBF9F4');
+
+          var icon = L.divIcon({
+            className: 'custom-leaflet-marker',
+            html: svg,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+            popupAnchor: [0, -(size / 2 + 2)]
+          });
+
+          var marker = L.marker([node.lat, node.lon], {
+            icon: icon,
+            title: node.nama + ' (' + getClusterLabel(node.klaster) + ')'
+          });
+
+          var popupHtml =
+            '<div>' +
+              '<p class="popup-title">' + escapeHtml(node.nama) + '</p>' +
+              '<dl class="popup-dl">' +
+                '<dt>Jenis</dt><dd>' + escapeHtml(formatJenisLabel(node.jenis_simpul)) + '</dd>' +
+                '<dt>Kecamatan</dt><dd>' + escapeHtml(node.kecamatan) + ' · ' + escapeHtml(node.wilayah) + '</dd>' +
+                '<dt>Klaster</dt><dd>' + escapeHtml(getClusterLabel(node.klaster)) + ' (' + node.klaster + ')</dd>' +
+                '<dt>Skor Fas.</dt><dd class="mono-num">' + formatDecimal(node.skor_fasilitas, 1) + '</dd>' +
+              '</dl>' +
+            '</div>';
+
+          marker.bindPopup(popupHtml);
+          marker.on('click', function () {
+            selectNodeOnDashboard(node, false);
+          });
+
+          marker.addTo(markersLayer);
+          markerLookup[node.node_id] = { marker: marker, node: node };
+          bounds.push([node.lat, node.lon]);
+        });
+
+        if (shouldFitBounds && bounds.length > 0) {
+          mapInstance.fitBounds(bounds, { padding: [28, 28], maxZoom: 13 });
+        }
+      }
+
+      function renderLegend(filteredNodes) {
+        var counts = {};
+        state.clusterIds.forEach(function (cid) { counts[cid] = 0; });
+        filteredNodes.forEach(function (n) { counts[n.klaster] = (counts[n.klaster] || 0) + 1; });
+
+        var selectedKlaster = state.filters.klaster;
+        var legendHtml = state.clusterIds.map(function (cid) {
+          var color = getClusterColor(cid);
+          var shape = getClusterShape(cid);
+          var label = getClusterLabel(cid);
+          var isSelected = String(selectedKlaster) === String(cid);
+          var isDimmed = selectedKlaster !== 'ALL' && !isSelected;
+
+          return '<button type="button" class="legend-item' +
+            (isSelected ? ' is-selected' : '') +
+            (isDimmed ? ' is-dimmed' : '') +
+            '" data-klaster-toggle="' + cid + '" aria-pressed="' + isSelected + '">' +
+            '<span class="legend-item-left">' +
+              renderShapeSvg(shape, color, 14, '#FBF9F4') +
+              '<span class="legend-item-name">' + escapeHtml(label) + '</span>' +
+            '</span>' +
+            '<span class="legend-item-count">' + counts[cid] + '</span>' +
+          '</button>';
+        }).join('');
+
+        document.getElementById('mapLegendList').innerHTML = legendHtml;
+
+        // Skala ukuran simpul
+        document.getElementById('sizeLegendRow').innerHTML =
+          '<span class="size-sample">' + renderShapeSvg('circle', '#5E6670', 11, '#FBF9F4') + ' Halte (11 px)</span>' +
+          '<span class="size-sample">' + renderShapeSvg('circle', '#5E6670', 17, '#FBF9F4') + ' Stasiun (17 px)</span>' +
+          '<span class="size-sample">' + renderShapeSvg('circle', '#5E6670', 19, '#FBF9F4') + ' Terminal (19 px)</span>';
+      }
+
+      function selectNodeOnDashboard(node, panAndOpen) {
+        state.selectedNodeId = node.node_id;
+        var box = document.getElementById('selectedNodeInfo');
+        box.innerHTML =
+          '<strong>' + escapeHtml(node.nama) + '</strong>' +
+          '<div>' + escapeHtml(formatJenisLabel(node.jenis_simpul)) + ' · Kec. ' + escapeHtml(node.kecamatan) + ' (' + escapeHtml(node.wilayah) + ')</div>' +
+          '<div>Klaster: ' + escapeHtml(getClusterLabel(node.klaster)) + ' · Skor: <span class="mono-num">' + formatDecimal(node.skor_fasilitas, 1) + '</span></div>';
+
+        // Highlight table row if visible
+        var rows = document.querySelectorAll('#nodesTableBody tr');
+        rows.forEach(function (tr) {
+          tr.classList.toggle('is-highlighted', tr.getAttribute('data-node-id') === node.node_id);
+        });
+
+        if (panAndOpen && mapInstance && markerLookup[node.node_id]) {
+          var entry = markerLookup[node.node_id];
+          document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          mapInstance.setView([node.lat, node.lon], Math.max(mapInstance.getZoom(), 13));
+          entry.marker.openPopup();
+        }
+      }
+
+      // =========================================================================
+      // 8. PROFIL KLASTER: HEATMAP RATA-RATA Z-SCORE & TABEL UKURAN KLASTER
+      // =========================================================================
+      function renderClusterProfiles(filteredNodes) {
+        var totalFiltered = filteredNodes.length;
+
+        // Hitung statistik per klaster secara dinamis dari filteredNodes
+        var statsByCluster = {};
+        state.clusterIds.forEach(function (cid) {
+          var zSums = {};
+          state.zColumns.forEach(function (col) { zSums[col] = 0; });
+          statsByCluster[cid] = { count: 0, skorSum: 0, zSums: zSums };
+        });
+
+        filteredNodes.forEach(function (node) {
+          var bucket = statsByCluster[node.klaster];
+          if (!bucket) return;
+          bucket.count += 1;
+          bucket.skorSum += node.skor_fasilitas;
+          state.zColumns.forEach(function (col) {
+            bucket.zSums[col] += node.z[col];
+          });
+        });
+
+        // Judul temuan dinamis untuk heatmap
+        var bestAbs = -1;
+        var bestCluster = null;
+        var bestCol = null;
+        var bestMean = 0;
+
+        state.clusterIds.forEach(function (cid) {
+          var b = statsByCluster[cid];
+          if (b.count === 0) return;
+          state.zColumns.forEach(function (col) {
+            var mean = b.zSums[col] / b.count;
+            if (Math.abs(mean) > bestAbs) {
+              bestAbs = Math.abs(mean);
+              bestCluster = cid;
+              bestCol = col;
+              bestMean = mean;
+            }
+          });
+        });
+
+        var heatmapTitleEl = document.getElementById('heatmapFindingTitle');
+        if (bestCluster !== null && bestCol !== null) {
+          var arah = bestMean >= 0 ? 'tertinggi' : 'terendah';
+          heatmapTitleEl.textContent =
+            getClusterLabel(bestCluster) + ' menonjol ' + arah + ' pada ' +
+            formatFeatureLabel(bestCol).toLowerCase() + ' (rata-rata Z = ' + formatSignedZ(bestMean) + ')';
+        } else {
+          heatmapTitleEl.textContent = 'Tidak ada simpul pada kombinasi filter saat ini';
+        }
+
+        // Render Header Heatmap
+        var headHtml = '<tr><th>Klaster</th>' +
+          state.zColumns.map(function (col) {
+            return '<th class="num-col" title="' + escapeHtml(col) + '">' + escapeHtml(formatFeatureLabel(col)) + '</th>';
+          }).join('') +
+          '</tr>';
+        document.getElementById('heatmapHead').innerHTML = headHtml;
+
+        // Render Body Heatmap
+        var bodyHtml = state.clusterIds.map(function (cid) {
+          var b = statsByCluster[cid];
+          var color = getClusterColor(cid);
+          var shape = getClusterShape(cid);
+          var rowHead =
+            '<td style="white-space:nowrap;">' +
+              '<span class="cluster-id-tag">' +
+                renderShapeSvg(shape, color, 13, '#FBF9F4') +
+                '<span>' + escapeHtml(getClusterLabel(cid)) + '</span>' +
+              '</span>' +
+            '</td>';
+
+          var cells = state.zColumns.map(function (col) {
+            if (b.count === 0) {
+              return '<td class="heatmap-cell" style="color:var(--muted);background:var(--bg);">—</td>';
+            }
+            var mean = b.zSums[col] / b.count;
+            var style = getHeatmapCellStyle(mean);
+            return '<td class="heatmap-cell" style="background-color:' + style.bg + ';color:' + style.fg + ';" title="' +
+              escapeHtml(getClusterLabel(cid) + ' · ' + col + ': ' + formatSignedZ(mean)) + '">' +
+              formatSignedZ(mean) +
+              '</td>';
+          }).join('');
+
+          return '<tr>' + rowHead + cells + '</tr>';
+        }).join('');
+        document.getElementById('heatmapBody').innerHTML = bodyHtml;
+
+        // Render Tabel Ukuran & Input Nama Klaster
+        var summaryRowsHtml = state.clusterIds.map(function (cid) {
+          var b = statsByCluster[cid];
+          var color = getClusterColor(cid);
+          var shape = getClusterShape(cid);
+          var pct = totalFiltered > 0 ? (b.count / totalFiltered) * 100 : 0;
+          var meanSkor = b.count > 0 ? (b.skorSum / b.count) : NaN;
+
+          return '<tr>' +
+            '<td><span class="cluster-id-tag">' + renderShapeSvg(shape, color, 13, '#FBF9F4') + '<span>' + cid + '</span></span></td>' +
+            '<td><input type="text" class="cluster-name-input" data-cluster-rename="' + cid + '" value="' + escapeHtml(getClusterLabel(cid)) + '" aria-label="Nama untuk klaster ' + cid + '" maxlength="48" /></td>' +
+            '<td class="is-right mono-num">' + b.count + '</td>' +
+            '<td class="is-right mono-num">' + formatDecimal(pct, 1) + '%</td>' +
+            '<td class="is-right mono-num">' + (isFinite(meanSkor) ? formatDecimal(meanSkor, 1) : '—') + '</td>' +
+          '</tr>';
+        }).join('');
+
+        document.getElementById('clusterSummaryBody').innerHTML = summaryRowsHtml;
+      }
+
+      // =========================================================================
+      // 9. GRAFIK SEBARAN KLASTER PER WILAYAH & JENIS SIMPUL (CHART.JS)
+      // =========================================================================
+      // Plugin label langsung di dalam batang bertumpuk (tanpa legenda terpisah)
+      var directBarLabelsPlugin = {
+        id: 'directBarLabels',
+        afterDatasetsDraw: function (chart) {
+          var ctx = chart.ctx;
+          ctx.save();
+          ctx.font = '600 11px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          chart.data.datasets.forEach(function (dataset, dsIndex) {
+            var meta = chart.getDatasetMeta(dsIndex);
+            if (!meta || meta.hidden) return;
+            meta.data.forEach(function (bar, index) {
+              var val = dataset.data[index];
+              if (!val || val <= 0) return;
+              var width = Math.abs(bar.x - bar.base);
+              if (width < 22) return; // lewati bila segmen terlalu sempit
+              var bgHex = dataset.backgroundColor;
+              var cInt = parseInt(bgHex.slice(1), 16);
+              var lum = relativeLuminance((cInt >> 16) & 255, (cInt >> 8) & 255, cInt & 255);
+              ctx.fillStyle = lum < 0.36 ? '#FBF9F4' : '#1E2428';
+              var xMid = (bar.base + bar.x) / 2;
+              ctx.fillText(String(val), xMid, bar.y);
+            });
+          });
+          ctx.restore();
+        }
+      };
+
+      function buildStackedDatasets(categories, groupField, filteredNodes) {
+        return state.clusterIds.map(function (cid) {
+          var data = categories.map(function (cat) {
+            var count = 0;
+            filteredNodes.forEach(function (n) {
+              if (n[groupField] === cat && n.klaster === cid) count++;
+            });
+            return count;
+          });
+          return {
+            label: getClusterLabel(cid),
+            data: data,
+            backgroundColor: getClusterColor(cid),
+            borderColor: '#FBF9F4',
+            borderWidth: 1,
+            barPercentage: 0.72,
+            categoryPercentage: 0.82
+          };
+        });
+      }
+
+      function computeWilayahFinding(categories, filteredNodes) {
+        if (filteredNodes.length === 0) {
+          return 'Tidak ada simpul wilayah yang memenuhi filter saat ini';
+        }
+        // Cari klaster dengan konsentrasi tertinggi pada satu wilayah
+        var clusterTotals = {};
+        var pairCounts = {};
+        filteredNodes.forEach(function (n) {
+          clusterTotals[n.klaster] = (clusterTotals[n.klaster] || 0) + 1;
+          var key = n.klaster + '||' + n.wilayah;
+          pairCounts[key] = (pairCounts[key] || 0) + 1;
+        });
+
+        var topPair = null;
+        Object.keys(pairCounts).forEach(function (key) {
+          var parts = key.split('||');
+          var cid = Number(parts[0]);
+          var wil = parts[1];
+          var cnt = pairCounts[key];
+          var share = cnt / clusterTotals[cid];
+          if (!topPair || cnt > topPair.cnt || (cnt === topPair.cnt && share > topPair.share)) {
+            topPair = { cid: cid, wil: wil, cnt: cnt, share: share };
+          }
+        });
+
+        if (!topPair) return 'Sebaran klaster menurut wilayah';
+        var pct = Math.round(topPair.share * 100);
+        return getClusterLabel(topPair.cid) + ' terkonsentrasi di ' + topPair.wil + ' (' + pct + '% dari klaster ini)';
+      }
+
+      function computeJenisFinding(categories, filteredNodes) {
+        if (filteredNodes.length === 0) {
+          return 'Tidak ada jenis simpul yang memenuhi filter saat ini';
+        }
+        var jenisTotals = {};
+        var pairCounts = {};
+        filteredNodes.forEach(function (n) {
+          jenisTotals[n.jenis_simpul] = (jenisTotals[n.jenis_simpul] || 0) + 1;
+          var key = n.jenis_simpul + '||' + n.klaster;
+          pairCounts[key] = (pairCounts[key] || 0) + 1;
+        });
+
+        var best = null;
+        Object.keys(pairCounts).forEach(function (key) {
+          var parts = key.split('||');
+          var jenis = parts[0];
+          var cid = Number(parts[1]);
+          var cnt = pairCounts[key];
+          var share = cnt / jenisTotals[jenis];
+          if (!best || cnt > best.cnt || (cnt === best.cnt && share > best.share)) {
+            best = { jenis: jenis, cid: cid, cnt: cnt, share: share };
+          }
+        });
+
+        if (!best) return 'Sebaran klaster menurut jenis simpul';
+        var pct = Math.round(best.share * 100);
+        return formatJenisLabel(best.jenis) + ' paling banyak tergabung dalam ' +
+          getClusterLabel(best.cid) + ' (' + best.cnt + ' dari ' + jenisTotals[best.jenis] + ' simpul, ' + pct + '%)';
+      }
+
+      function renderCharts(filteredNodes) {
+        if (typeof Chart === 'undefined') return;
+
+        var wilayahCategories = getUniqueValues('wilayah');
+        var jenisCategories = getUniqueValues('jenis_simpul').sort();
+
+        document.getElementById('wilayahChartTitle').textContent = computeWilayahFinding(wilayahCategories, filteredNodes);
+        document.getElementById('jenisChartTitle').textContent = computeJenisFinding(jenisCategories, filteredNodes);
+
+        var commonOptions = {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#1E2428',
+              titleColor: '#FBF9F4',
+              bodyColor: '#FBF9F4',
+              cornerRadius: 2,
+              padding: 10,
+              callbacks: {
+                label: function (ctx) {
+                  return ' ' + ctx.dataset.label + ': ' + ctx.parsed.x + ' simpul';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              beginAtZero: true,
+              ticks: {
+                precision: 0,
+                color: '#5E6670',
+                font: { family: '"IBM Plex Mono", monospace', size: 11 }
+              },
+              grid: {
+                color: '#E5E0D5',
+                lineWidth: 1
+              },
+              border: { color: '#D8D2C4' }
+            },
+            y: {
+              stacked: true,
+              ticks: {
+                color: '#1E2428',
+                font: { family: '"IBM Plex Sans", sans-serif', size: 12.5, weight: '500' }
+              },
+              grid: { display: false },
+              border: { color: '#D8D2C4' }
+            }
+          }
+        };
+
+        var wilayahDatasets = buildStackedDatasets(wilayahCategories, 'wilayah', filteredNodes);
+        if (wilayahChartInstance) wilayahChartInstance.destroy();
+        wilayahChartInstance = new Chart(document.getElementById('wilayahChart').getContext('2d'), {
+          type: 'bar',
+          data: { labels: wilayahCategories, datasets: wilayahDatasets },
+          options: commonOptions,
+          plugins: [directBarLabelsPlugin]
+        });
+
+        var jenisDatasets = buildStackedDatasets(jenisCategories, 'jenis_simpul', filteredNodes);
+        var jenisLabels = jenisCategories.map(formatJenisLabel);
+        if (jenisChartInstance) jenisChartInstance.destroy();
+        jenisChartInstance = new Chart(document.getElementById('jenisChart').getContext('2d'), {
+          type: 'bar',
+          data: { labels: jenisLabels, datasets: jenisDatasets },
+          options: commonOptions,
+          plugins: [directBarLabelsPlugin]
+        });
+      }
+
+      // =========================================================================
+      // 10. TABEL SIMPUL (PENCARIAN, PENGURUTAN, PAGINASI)
+      // =========================================================================
+      function renderNodesTable(filteredNodes) {
+        var q = state.searchQuery.trim().toLowerCase();
+        var searched = filteredNodes.filter(function (n) {
+          if (!q) return true;
+          return (
+            n.nama.toLowerCase().indexOf(q) !== -1 ||
+            n.kecamatan.toLowerCase().indexOf(q) !== -1 ||
+            n.wilayah.toLowerCase().indexOf(q) !== -1 ||
+            n.node_id.toLowerCase().indexOf(q) !== -1 ||
+            getClusterLabel(n.klaster).toLowerCase().indexOf(q) !== -1
+          );
+        });
+
+        var key = state.sortBy;
+        var dir = state.sortDir === 'asc' ? 1 : -1;
+        searched.sort(function (a, b) {
+          var va = a[key];
+          var vb = b[key];
+          if (key === 'skor_fasilitas' || key === 'klaster') {
+            return (Number(va) - Number(vb)) * dir;
+          }
+          return String(va).localeCompare(String(vb), 'id') * dir;
+        });
+
+        // Update indikator arah urut di header
+        document.querySelectorAll('.sort-btn').forEach(function (btn) {
+          var col = btn.getAttribute('data-sort');
+          var isSorted = col === state.sortBy;
+          btn.classList.toggle('is-sorted', isSorted);
+          var ind = btn.querySelector('.sort-ind');
+          if (ind) {
+            ind.textContent = isSorted ? (state.sortDir === 'asc' ? '▲' : '▼') : '';
+          }
+        });
+
+        var total = searched.length;
+        document.getElementById('tableMatchCount').textContent = total + ' baris';
+
+        var slice;
+        var startIdx = 0;
+        var endIdx = total;
+        if (!state.showAllRows && total > state.pageSize) {
+          var maxPage = Math.max(1, Math.ceil(total / state.pageSize));
+          if (state.page > maxPage) state.page = maxPage;
+          startIdx = (state.page - 1) * state.pageSize;
+          endIdx = Math.min(total, startIdx + state.pageSize);
+          slice = searched.slice(startIdx, endIdx);
+        } else {
+          slice = searched;
+        }
+
+        var tbody = document.getElementById('nodesTableBody');
+        if (slice.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted);">Tidak ada simpul yang sesuai dengan filter dan kata kunci pencarian.</td></tr>';
+        } else {
+          tbody.innerHTML = slice.map(function (node) {
+            var color = getClusterColor(node.klaster);
+            var shape = getClusterShape(node.klaster);
+            var isHighlighted = state.selectedNodeId === node.node_id;
+
+            return '<tr data-node-id="' + escapeHtml(node.node_id) + '"' + (isHighlighted ? ' class="is-highlighted"' : '') + '>' +
+              '<td class="mono-num">' + escapeHtml(node.node_id) + '</td>' +
+              '<td style="font-weight:600;">' + escapeHtml(node.nama) + '</td>' +
+              '<td>' + escapeHtml(formatJenisLabel(node.jenis_simpul)) + '</td>' +
+              '<td>' + escapeHtml(node.wilayah) + '</td>' +
+              '<td>' + escapeHtml(node.kecamatan) + '</td>' +
+              '<td><span class="cluster-id-tag" style="font-family:var(--font-sans);">' +
+                renderShapeSvg(shape, color, 13, '#FBF9F4') +
+                '<span>' + escapeHtml(getClusterLabel(node.klaster)) + '</span>' +
+              '</span></td>' +
+              '<td class="is-right mono-num">' + formatDecimal(node.skor_fasilitas, 1) + '</td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        // Kontrol paginasi
+        var infoEl = document.getElementById('paginationInfo');
+        var prevBtn = document.getElementById('prevPageBtn');
+        var nextBtn = document.getElementById('nextPageBtn');
+        var toggleBtn = document.getElementById('toggleAllRowsBtn');
+
+        if (total === 0) {
+          infoEl.textContent = '0 simpul';
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          toggleBtn.hidden = true;
+        } else if (state.showAllRows || total <= state.pageSize) {
+          infoEl.textContent = 'Menampilkan 1–' + total + ' dari ' + total + ' simpul';
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          toggleBtn.hidden = total <= state.pageSize;
+          toggleBtn.textContent = 'Batasi 25 baris';
+        } else {
+          infoEl.textContent = 'Menampilkan ' + (startIdx + 1) + '–' + endIdx + ' dari ' + total + ' simpul';
+          prevBtn.disabled = state.page <= 1;
+          nextBtn.disabled = endIdx >= total;
+          toggleBtn.hidden = false;
+          toggleBtn.textContent = 'Tampilkan semua';
+        }
+      }
+
+      // =========================================================================
+      // 11. RENDER TERPADU & NAVIGASI HALAMAN
+      // =========================================================================
+      function renderAll(shouldFitBounds) {
+        var filtered = getFilteredNodes();
+        renderKpis(filtered);
+        renderLegend(filtered);
+        renderMap(filtered, Boolean(shouldFitBounds));
+        renderClusterProfiles(filtered);
+        renderCharts(filtered);
+        renderNodesTable(filtered);
+      }
+
+      function renderClusterNamesChanged() {
+        updateClusterDropdownOptions();
+        var filtered = getFilteredNodes();
+        renderLegend(filtered);
+        renderMap(filtered, false);
+        renderCharts(filtered);
+        renderNodesTable(filtered);
+        // Perbarui judul heatmap tanpa menggambar ulang input yang sedang fokus
+        var clusterTitleCheck = document.getElementById('heatmapFindingTitle');
+        if (clusterTitleCheck) {
+          // Perbarui label baris pada heatmap saja agar fokus input tidak hilang
+          var heatRows = document.querySelectorAll('#heatmapBody tr');
+          heatRows.forEach(function (tr, idx) {
+            var cid = state.clusterIds[idx];
+            if (cid === undefined) return;
+            var nameSpan = tr.querySelector('.cluster-id-tag span');
+            if (nameSpan) nameSpan.textContent = getClusterLabel(cid);
+          });
+        }
+      }
+
+      function switchView(viewName, scrollTargetId) {
+        state.activeView = viewName;
+        var dashEl = document.getElementById('dashboardView');
+        var methodEl = document.getElementById('methodView');
+
+        if (viewName === 'metode') {
+          dashEl.classList.add('is-hidden');
+          methodEl.classList.add('is-active');
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        } else {
+          methodEl.classList.remove('is-active');
+          dashEl.classList.remove('is-hidden');
+          if (mapInstance) {
+            setTimeout(function () { mapInstance.invalidateSize(); }, 50);
+          }
+          if (scrollTargetId) {
+            var target = document.getElementById(scrollTargetId);
+            if (target) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }
+        }
+
+        document.querySelectorAll('.nav-link').forEach(function (btn) {
+          var isMethodBtn = btn.getAttribute('data-nav') === 'metode';
+          var active = viewName === 'metode'
+            ? isMethodBtn
+            : (!isMethodBtn && btn.getAttribute('data-target') === (scrollTargetId || 'ringkasan'));
+          btn.classList.toggle('is-active', active);
+          if (active) {
+            btn.setAttribute('aria-current', 'page');
+          } else {
+            btn.removeAttribute('aria-current');
+          }
+        });
+      }
+
+      // =========================================================================
+      // 12. EVENT LISTENERS
+      // =========================================================================
+      document.addEventListener('DOMContentLoaded', function () {
+        initMap();
+        parseAndLoadCsv(SAMPLE_CSV_TEXT, 'Data contoh bawaan', false);
+
+        // Navigasi atas
+        document.querySelectorAll('.nav-link').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var nav = btn.getAttribute('data-nav');
+            var target = btn.getAttribute('data-target');
+            switchView(nav, target);
+          });
+        });
+
+        document.getElementById('brandHomeLink').addEventListener('click', function (e) {
+          e.preventDefault();
+          switchView('dashboard', 'ringkasan');
+        });
+
+        document.getElementById('backToDashboardBtn').addEventListener('click', function () {
+          switchView('dashboard', 'ringkasan');
+        });
+
+        // Unggah CSV lewat tombol "Muat data"
+        document.getElementById('loadCsvBtn').addEventListener('click', function () {
+          document.getElementById('csvFileInput').click();
+        });
+
+        document.getElementById('csvFileInput').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (evt) {
+            var ok = parseAndLoadCsv(String(evt.target.result || ''), file.name, true);
+            if (ok && state.activeView !== 'dashboard') {
+              switchView('dashboard', 'ringkasan');
+            }
+          };
+          reader.onerror = function () {
+            showError('Gagal membaca berkas', 'Peramban tidak dapat membuka berkas CSV yang dipilih.');
+          };
+          reader.readAsText(file, 'UTF-8');
+          e.target.value = '';
+        });
+
+        // Unduh CSV contoh & kembalikan data contoh
+        document.getElementById('downloadSampleBtn').addEventListener('click', function () {
+          var blob = new Blob([SAMPLE_CSV_TEXT], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'nodes_clustered_surabaya_raya.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('resetSampleBtn').addEventListener('click', function () {
+          parseAndLoadCsv(SAMPLE_CSV_TEXT, 'Data contoh bawaan', false);
+        });
+
+        document.getElementById('dismissErrorBtn').addEventListener('click', hideError);
+
+        // Filter Wilayah
+        document.getElementById('filterWilayah').addEventListener('change', function (e) {
+          state.filters.wilayah = e.target.value;
+          state.page = 1;
+          renderAll(true);
+        });
+
+        // Filter Jenis Simpul (delegasi)
+        document.getElementById('filterJenisGroup').addEventListener('click', function (e) {
+          var btn = e.target.closest('.seg-btn');
+          if (!btn) return;
+          state.filters.jenis = btn.getAttribute('data-jenis');
+          state.page = 1;
+          document.querySelectorAll('#filterJenisGroup .seg-btn').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          renderAll(true);
+        });
+
+        // Filter Klaster
+        document.getElementById('filterKlaster').addEventListener('change', function (e) {
+          state.filters.klaster = e.target.value;
+          state.page = 1;
+          renderAll(true);
+        });
+
+        // Reset Filter
+        document.getElementById('resetFilterBtn').addEventListener('click', function () {
+          state.filters = { wilayah: 'ALL', jenis: 'ALL', klaster: 'ALL' };
+          state.page = 1;
+          document.getElementById('filterWilayah').value = 'ALL';
+          document.getElementById('filterKlaster').value = 'ALL';
+          document.querySelectorAll('#filterJenisGroup .seg-btn').forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-jenis') === 'ALL');
+          });
+          renderAll(true);
+        });
+
+        // Klik Legenda Klaster di Peta
+        document.getElementById('mapLegendList').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-klaster-toggle]');
+          if (!btn) return;
+          var cid = btn.getAttribute('data-klaster-toggle');
+          state.filters.klaster = (String(state.filters.klaster) === String(cid)) ? 'ALL' : cid;
+          state.page = 1;
+          document.getElementById('filterKlaster').value = state.filters.klaster;
+          renderAll(true);
+        });
+
+        // Pusatkan peta
+        document.getElementById('fitBoundsBtn').addEventListener('click', function () {
+          renderMap(getFilteredNodes(), true);
+        });
+
+        // Edit nama klaster secara langsung (tersimpan di memori halaman)
+        document.getElementById('clusterSummaryBody').addEventListener('input', function (e) {
+          var input = e.target.closest('[data-cluster-rename]');
+          if (!input) return;
+          var cid = input.getAttribute('data-cluster-rename');
+          state.clusterNames[String(cid)] = input.value;
+          renderClusterNamesChanged();
+        });
+
+        // Pencarian tabel
+        document.getElementById('tableSearchInput').addEventListener('input', function (e) {
+          state.searchQuery = e.target.value;
+          state.page = 1;
+          renderNodesTable(getFilteredNodes());
+        });
+
+        // Pengurutan tabel
+        document.querySelectorAll('.sort-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var col = btn.getAttribute('data-sort');
+            if (state.sortBy === col) {
+              state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+              state.sortBy = col;
+              state.sortDir = (col === 'skor_fasilitas') ? 'desc' : 'asc';
+            }
+            state.page = 1;
+            renderNodesTable(getFilteredNodes());
+          });
+        });
+
+        // Klik baris tabel -> sorot di peta
+        document.getElementById('nodesTableBody').addEventListener('click', function (e) {
+          var tr = e.target.closest('tr[data-node-id]');
+          if (!tr) return;
+          var nodeId = tr.getAttribute('data-node-id');
+          var found = state.allNodes.find(function (n) { return n.node_id === nodeId; });
+          if (found) {
+            selectNodeOnDashboard(found, true);
+          }
+        });
+
+        // Paginasi
+        document.getElementById('prevPageBtn').addEventListener('click', function () {
+          if (state.page > 1) {
+            state.page--;
+            renderNodesTable(getFilteredNodes());
+          }
+        });
+
+        document.getElementById('nextPageBtn').addEventListener('click', function () {
+          state.page++;
+          renderNodesTable(getFilteredNodes());
+        });
+
+        document.getElementById('toggleAllRowsBtn').addEventListener('click', function () {
+          state.showAllRows = !state.showAllRows;
+          state.page = 1;
+          renderNodesTable(getFilteredNodes());
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Segmentasi Simpul Transportasi Surabaya Raya",
+  "description": "Dasbor statis visualisasi hasil K-Means clustering simpul transportasi massal (halte, stasiun, terminal) di Kota Surabaya, Kab. Sidoarjo, dan Kab. Gresik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
