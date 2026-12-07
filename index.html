@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Segmentasi Kawasan Simpul Transportasi Surabaya Raya</title>
   <meta name="description" content="Dasbor eksplorasi hasil Data Wrangling dan K-Means Clustering karakteristik kawasan simpul transportasi massal di Kota Surabaya, Kab. Sidoarjo, dan Kab. Gresik." />
   <meta property="og:title" content="Segmentasi Kawasan Simpul Transportasi Surabaya Raya" />
@@ -869,8 +870,344 @@
     .tab-pane { display: none; }
     .tab-pane.is-active { display: block; }
 
+    /* =====================================================================
+       MODE TAMPILAN GLOBAL (HASIL, KODE, INTERPRETASI, PRESENTASI)
+       ===================================================================== */
+    :root { --code-font-size: 18px; }
+
+    .mode-switcher {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background-color: var(--bg);
+      overflow: hidden;
+    }
+
+    .mode-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .mode-btn:last-child { border-right: none; }
+    .mode-btn:hover { background-color: var(--row-hover); color: var(--text); }
+    .mode-btn.is-active { background-color: var(--text); color: var(--panel); font-weight: 600; }
+
+    .stage-code, .stage-interp, .pres-slide-points { display: none; }
+
+    /* Mode KODE: 2 kolom (55% kode kiri, 45% visual kanan) */
+    body[data-mode="kode"] .stage-ci-bottom { display: none; }
+    body[data-mode="kode"] .mode-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+      gap: 20px;
+      align-items: start;
+    }
+    body[data-mode="kode"] .stage-code { display: block; order: 1; }
+    body[data-mode="kode"] .stage-visuals { display: block; order: 2; }
+    body[data-mode="kode"] .stage-visuals .grid-2,
+    body[data-mode="kode"] .stage-visuals .grid-3,
+    body[data-mode="kode"] .stage-visuals .grid-map {
+      grid-template-columns: 1fr;
+    }
+
+    /* Mode INTERPRETASI: visual kiri + 2 blok teks kanan (>=18px) */
+    body[data-mode="interpretasi"] .stage-ci-bottom { display: none; }
+    body[data-mode="interpretasi"] .mode-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 50fr) minmax(0, 50fr);
+      gap: 20px;
+      align-items: start;
+    }
+    body[data-mode="interpretasi"] .stage-visuals { display: block; order: 1; }
+    body[data-mode="interpretasi"] .stage-visuals .grid-2,
+    body[data-mode="interpretasi"] .stage-visuals .grid-3,
+    body[data-mode="interpretasi"] .stage-visuals .grid-map {
+      grid-template-columns: 1fr;
+    }
+    body[data-mode="interpretasi"] .stage-interp { display: flex; flex-direction: column; gap: 16px; order: 2; }
+
+    /* Kartu Kode di Mode KODE & Overlay Presentasi */
+    .code-toolbar-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+    }
+
+    .code-cell-card {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+    }
+
+    .code-cell-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      background-color: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-cell-badge {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .code-cell-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .code-cell-scroll {
+      max-height: 460px;
+      overflow: auto;
+      background-color: var(--panel);
+      padding: 10px 0;
+    }
+
+    .code-cell-card.is-collapsed .code-cell-scroll { display: none; }
+
+    .code-lines {
+      font-family: var(--font-mono);
+      font-size: var(--code-font-size);
+      line-height: 1.55;
+      margin: 0;
+      min-width: max-content;
+    }
+
+    .code-line {
+      display: flex;
+      align-items: baseline;
+      padding: 1px 14px 1px 0;
+      cursor: pointer;
+      transition: opacity 120ms ease, background-color 120ms ease;
+    }
+
+    .code-line:hover { background-color: var(--row-hover); }
+    .code-lines.has-focus .code-line:not(.is-focused) { opacity: 0.32; }
+    .code-line.is-focused { background-color: #EAE3D2; opacity: 1; }
+
+    .code-ln {
+      display: inline-block;
+      width: 46px;
+      padding-right: 12px;
+      text-align: right;
+      color: var(--muted);
+      user-select: none;
+      flex-shrink: 0;
+      font-size: 0.8em;
+    }
+
+    .code-txt {
+      white-space: pre;
+      color: var(--text);
+    }
+
+    .syn-fn { color: #3E6A8A; font-weight: 600; }
+
+    .cell-map-trace {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 12.5px;
+    }
+
+    .cell-trace-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 6px 12px;
+      margin-top: 8px;
+    }
+
+    /* Mode INTERPRETASI kartu teks */
+    .interp-card {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    .interp-card h3 {
+      font-size: 19px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .interp-prose {
+      font-size: 18px;
+      line-height: 1.75;
+      color: var(--text);
+    }
+
+    .interp-prose p, .interp-prose li { margin-bottom: 10px; }
+    .interp-prose ul { margin: 6px 0 10px; padding-left: 22px; }
+    .interp-extra[hidden] { display: none; }
+
+    /* Mode PRESENTASI (layar penuh terang #F5F2EA) */
+    body[data-mode="presentasi"] {
+      background-color: #F5F2EA;
+      color: #1E2428;
+    }
+
+    body[data-mode="presentasi"] .topbar,
+    body[data-mode="presentasi"] .tab-bar-wrap,
+    body[data-mode="presentasi"] .loader-drawer,
+    body[data-mode="presentasi"] .stage-ci-bottom,
+    body[data-mode="presentasi"] .site-footer {
+      display: none !important;
+    }
+
+    body[data-mode="presentasi"] main.container {
+      max-width: 1440px;
+      min-height: 100vh;
+      padding: 22px 32px 76px;
+    }
+
+    body[data-mode="presentasi"] .tab-header {
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+    }
+
+    .pres-finding-title { display: none; }
+
+    body[data-mode="presentasi"] .tab-title { display: none; }
+
+    body[data-mode="presentasi"] .pres-finding-title {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: clamp(1.65rem, 2.6vw, 2.25rem);
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+
+    body[data-mode="presentasi"] .pres-slide-points {
+      display: block;
+      margin-top: 16px;
+      padding: 16px 20px;
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    body[data-mode="presentasi"] .pres-slide-points ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+      font-size: 17px;
+      line-height: 1.6;
+    }
+
+    .pres-bar {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1500;
+      background-color: var(--panel);
+      border-top: 1px solid var(--border);
+      transition: opacity 200ms ease;
+    }
+
+    body[data-mode="presentasi"] .pres-bar { display: block; }
+    body[data-mode="presentasi"].pres-idle .pres-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pres-progress-track {
+      height: 3px;
+      width: 100%;
+      background-color: var(--border);
+    }
+
+    .pres-progress-fill {
+      height: 100%;
+      background-color: var(--accent);
+      width: 12.5%;
+    }
+
+    .pres-bar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Overlay Kode di Mode Presentasi & Modal Pintasan */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2200;
+      background-color: rgba(30, 36, 40, 0.72);
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 1060px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin: auto 0;
+    }
+
+    .modal-dialog-sm { max-width: 560px; }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
     @media (max-width: 1024px) {
-      .loader-grid, .grid-2, .grid-3, .grid-map {
+      .loader-grid, .grid-2, .grid-3, .grid-map,
+      body[data-mode="kode"] .mode-stage,
+      body[data-mode="interpretasi"] .mode-stage {
         grid-template-columns: 1fr;
       }
     }
@@ -878,16 +1215,51 @@
     @media (max-width: 768px) {
       .container { padding: 0 14px; }
       .map-box { height: 340px; }
+      body[data-mode="presentasi"] main.container { padding: 14px 14px 76px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+
+    /* Cetak / Simpan PDF (Mode Interpretasi & Kode) */
+    @media print {
+      .topbar, .tab-bar-wrap, .loader-drawer, .notice-box,
+      .filter-bar, .code-toolbar-bar, .pres-bar, .site-footer,
+      .btn, button, .modal-backdrop {
+        display: none !important;
+      }
+      body { background: #FFFFFF; color: #1E2428; }
+      main.container { max-width: 100%; padding: 0; }
+      .tab-pane.is-active { display: block !important; }
+      body[data-mode="kode"] .mode-stage,
+      body[data-mode="interpretasi"] .mode-stage {
+        display: block !important;
+      }
+      .code-cell-scroll { max-height: none !important; overflow: visible !important; }
+      .code-cell-card, .interp-card, .panel {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
-<body>
+<body data-mode="hasil">
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand-title">Segmentasi Simpul Transportasi Surabaya Raya</div>
+
+      <div class="mode-switcher" role="group" aria-label="Mode tampilan">
+        <button type="button" class="mode-btn is-active" data-mode="hasil" aria-pressed="true">1. Hasil</button>
+        <button type="button" class="mode-btn" data-mode="kode" aria-pressed="false">2. Kode</button>
+        <button type="button" class="mode-btn" data-mode="interpretasi" aria-pressed="false">3. Interpretasi</button>
+        <button type="button" class="mode-btn" data-mode="presentasi" aria-pressed="false">4. Presentasi</button>
+      </div>
+
       <div class="topbar-actions">
         <button type="button" class="btn btn-primary" id="driveConnectBtn">Hubungkan Google Drive</button>
         <button type="button" class="btn" id="toggleLoaderBtn">Sumber Data &amp; Berkas</button>
+        <button type="button" class="btn" id="shortcutsHelpBtn" title="Pintasan keyboard (?)" aria-label="Daftar pintasan keyboard">?</button>
       </div>
     </div>
   </header>
@@ -935,7 +1307,7 @@
     </div>
 
     <!-- Panel Sumber Data (Mode A & Mode B) -->
-    <section class="loader-drawer" id="loaderDrawer" aria-label="Pengaturan sumber data">
+    <section class="loader-drawer" id="loaderDrawer" aria-label="Pengaturan sumber data" style="display:none;">
       <div class="loader-grid">
         <div>
           <h2 style="font-size:16px;margin-bottom:6px;">Mode A: Google Drive (OAuth Readonly + Picker)</h2>
@@ -970,8 +1342,11 @@
       <div class="tab-header">
         <p class="tab-kicker">Bagian 1 · Ikhtisar Eksekutif</p>
         <h1 class="tab-title">Ringkasan Hasil Segmentasi Simpul Transportasi</h1>
+        <h1 class="pres-finding-title" id="pres-title-ringkasan"></h1>
         <p class="tab-desc">Rekapitulasi skala data bersih, jumlah klaster, komposisi wilayah serta jenis simpul, dan indikator kualitas pengelompokan dari keluaran notebook.</p>
       </div>
+      <div class="mode-stage">
+      <div class="stage-visuals">
       <div class="kpi-grid" id="summaryKpiGrid"></div>
       <div class="grid-2">
         <div class="panel">
@@ -985,7 +1360,28 @@
           <div class="table-wrap"><table class="data-table" id="summaryJenisTable"></table></div>
         </div>
       </div>
-      <div id="ci-ringkasan"></div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
+          <div>
+            <h2 class="panel-title" id="summaryMapTitle">Peta Publik OpenStreetMap Sebaran Simpul Surabaya Raya</h2>
+            <p class="panel-sub" style="margin-bottom:0;">Tampilan peta terbuka untuk umum tanpa login. Klik titik simpul untuk melihat nama, jenis, kecamatan, dan klaster.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm toggle-basemap-btn">Peta: OSM Standar</button>
+            <button type="button" class="btn btn-sm copy-map-link-btn">Salin tautan peta</button>
+            <a href="https://www.openstreetmap.org/#map=11/-7.2950/112.7150" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Buka di OpenStreetMap</a>
+            <button type="button" class="btn btn-sm btn-primary" id="openFullMapTabBtn">Buka Peta &amp; Filter Lengkap &rarr;</button>
+          </div>
+        </div>
+        <div id="summaryMap" class="map-box map-box-sm"></div>
+      </div>
+      </div>
+      <div class="stage-code" id="mode-code-ringkasan"></div>
+      <div class="stage-interp" id="mode-interp-ringkasan"></div>
+      <div class="pres-slide-points" id="pres-points-ringkasan"></div>
+      <div class="stage-ci-bottom" id="ci-ringkasan"></div>
+      </div>
     </section>
 
     <!-- TAB 2: DATA & INTEGRASI -->
@@ -993,8 +1389,11 @@
       <div class="tab-header">
         <p class="tab-kicker">Bagian 2 · Pembersihan &amp; Penggabungan Data</p>
         <h1 class="tab-title">Data Mentah, Deduplikasi Spasial, dan Log Wrangling</h1>
+        <h1 class="pres-finding-title" id="pres-title-data"></h1>
         <p class="tab-desc">Transparansi proses integrasi sumber OpenStreetMap dan BPS, kelengkapan nilai awal, serta sensitivitas ambang jarak penggabungan simpul.</p>
       </div>
+      <div class="mode-stage">
+      <div class="stage-visuals">
 
       <div class="grid-2">
         <div class="panel">
@@ -1033,7 +1432,12 @@
         <div class="table-wrap"><table class="data-table" id="wranglingLogTable"></table></div>
       </div>
 
-      <div id="ci-data"></div>
+      </div>
+      <div class="stage-code" id="mode-code-data"></div>
+      <div class="stage-interp" id="mode-interp-data"></div>
+      <div class="pres-slide-points" id="pres-points-data"></div>
+      <div class="stage-ci-bottom" id="ci-data"></div>
+      </div>
     </section>
 
     <!-- TAB 3: FITUR & KORELASI -->
@@ -1041,8 +1445,11 @@
       <div class="tab-header">
         <p class="tab-kicker">Bagian 3 · Rekayasa &amp; Seleksi Fitur</p>
         <h1 class="tab-title">Matriks Korelasi Spearman dan Keputusan Seleksi Fitur</h1>
+        <h1 class="pres-finding-title" id="pres-title-fitur"></h1>
         <p class="tab-desc">Evaluasi multikolinearitas antarfitur sebelum K-Means, transformasi logaritmik, serta daftar fitur yang dipertahankan dan dibuang.</p>
       </div>
+      <div class="mode-stage">
+      <div class="stage-visuals">
 
       <div class="panel">
         <h2 class="panel-title" id="spearmanFindingTitle">Matriks korelasi Spearman antarfitur kandidat</h2>
@@ -1065,7 +1472,12 @@
         </div>
       </div>
 
-      <div id="ci-fitur"></div>
+      </div>
+      <div class="stage-code" id="mode-code-fitur"></div>
+      <div class="stage-interp" id="mode-interp-fitur"></div>
+      <div class="pres-slide-points" id="pres-points-fitur"></div>
+      <div class="stage-ci-bottom" id="ci-fitur"></div>
+      </div>
     </section>
 
     <!-- TAB 4: PEMILIHAN K -->
@@ -1073,8 +1485,11 @@
       <div class="tab-header">
         <p class="tab-kicker">Bagian 4 · Penentuan Jumlah Klaster Optimal</p>
         <h1 class="tab-title">Evaluasi Nilai k (2–8) dan Simulasi K-Means++ di Peramban</h1>
+        <h1 class="pres-finding-title" id="pres-title-pilih-k"></h1>
         <p class="tab-desc">Perbandingan metrik Inertia, Silhouette, dan Davies-Bouldin dari <span class="mono">evaluasi_k.csv</span> serta eksplorasi interaktif K-Means++ pada fitur <span class="mono">z_*</span>.</p>
       </div>
+      <div class="mode-stage">
+      <div class="stage-visuals">
 
       <div class="grid-3">
         <div class="panel">
@@ -1119,7 +1534,12 @@
         </div>
       </div>
 
-      <div id="ci-pilih-k"></div>
+      </div>
+      <div class="stage-code" id="mode-code-pilih-k"></div>
+      <div class="stage-interp" id="mode-interp-pilih-k"></div>
+      <div class="pres-slide-points" id="pres-points-pilih-k"></div>
+      <div class="stage-ci-bottom" id="ci-pilih-k"></div>
+      </div>
     </section>
 
     <!-- TAB 5: HASIL KLASTER -->
@@ -1127,8 +1547,11 @@
       <div class="tab-header">
         <p class="tab-kicker">Bagian 5 · Pemetaan &amp; Proyeksi PCA</p>
         <h1 class="tab-title">Sebaran Spasial Klaster dan Proyeksi Dua Komponen Utama (PCA)</h1>
+        <h1 class="pres-finding-title" id="pres-title-klaster"></h1>
         <p class="tab-desc">Eksplorasi lokasi geografis simpul (halte berukuran lebih kecil daripada stasiun/terminal) beserta posisi pada ruang komponen utama PC1–PC2.</p>
       </div>
+      <div class="mode-stage">
+      <div class="stage-visuals">
 
       <div class="filter-bar">
         <div class="field-group">
@@ -1151,8 +1574,17 @@
 
       <div class="grid-map">
         <div class="panel">
-          <h2 class="panel-title" id="clusterMapFindingTitle">Peta sebaran simpul terklaster</h2>
-          <p class="panel-sub">Warna dan bentuk membedakan klaster; ukuran membedakan halte (kecil) vs stasiun/terminal (besar).</p>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+            <div>
+              <h2 class="panel-title" id="clusterMapFindingTitle">Peta sebaran simpul terklaster</h2>
+              <p class="panel-sub" style="margin-bottom:0;">Warna dan bentuk membedakan klaster; ukuran membedakan halte (kecil) vs stasiun/terminal (besar).</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm toggle-basemap-btn">Peta: OSM Standar</button>
+              <button type="button" class="btn btn-sm copy-map-link-btn">Salin tautan peta</button>
+              <a href="https://www.openstreetmap.org/#map=11/-7.2950/112.7150" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Buka di OpenStreetMap</a>
+            </div>
+          </div>
           <div id="clusterMap" class="map-box"></div>
         </div>
         <aside class="panel" style="display:flex;flex-direction:column;gap:12px;">
@@ -1189,7 +1621,12 @@
         </div>
       </div>
 
-      <div id="ci-klaster"></div>
+      </div>
+      <div class="stage-code" id="mode-code-klaster"></div>
+      <div class="stage-interp" id="mode-interp-klaster"></div>
+      <div class="pres-slide-points" id="pres-points-klaster"></div>
+      <div class="stage-ci-bottom" id="ci-klaster"></div>
+      </div>
     </section>
 
     <!-- TAB 6: PROFIL KLASTER -->
@@ -1197,8 +1634,11 @@
       <div class="tab-header">
         <p class="tab-kicker">Bagian 6 · Karakterisasi &amp; Penamaan Segmen</p>
         <h1 class="tab-title">Profil Fitur Z-Score, Nilai Asli, dan Sebaran Silang Klaster</h1>
+        <h1 class="pres-finding-title" id="pres-title-profil"></h1>
         <p class="tab-desc">Interpretasi karakteristik relatif tiap klaster serta penyuntingan label nama klaster (tersimpan otomatis di peramban dan diterapkan di seluruh tab).</p>
       </div>
+      <div class="mode-stage">
+      <div class="stage-visuals">
 
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
@@ -1254,7 +1694,12 @@
         </div>
       </div>
 
-      <div id="ci-profil"></div>
+      </div>
+      <div class="stage-code" id="mode-code-profil"></div>
+      <div class="stage-interp" id="mode-interp-profil"></div>
+      <div class="pres-slide-points" id="pres-points-profil"></div>
+      <div class="stage-ci-bottom" id="ci-profil"></div>
+      </div>
     </section>
 
     <!-- TAB 7: EVALUASI PEMBANDING -->
@@ -1262,8 +1707,11 @@
       <div class="tab-header">
         <p class="tab-kicker">Bagian 7 · Validasi Lintas Algoritma &amp; Deteksi Outlier</p>
         <h1 class="tab-title">Evaluasi Pembanding (Ward, DBSCAN, Stabilitas) dan Outlier Isolation Forest</h1>
+        <h1 class="pres-finding-title" id="pres-title-evaluasi"></h1>
         <p class="tab-desc">Uji konsistensi pengelompokan terhadap metode hirarkis Ward dan berbasis densitas DBSCAN, stabilitas sub-sampling, varians PCA, serta daftar simpul anomali.</p>
       </div>
+      <div class="mode-stage">
+      <div class="stage-visuals">
 
       <div class="kpi-grid" id="evalKpiGrid"></div>
 
@@ -1273,7 +1721,12 @@
         <div class="table-wrap"><table class="data-table" id="outlierTable"></table></div>
       </div>
 
-      <div id="ci-evaluasi"></div>
+      </div>
+      <div class="stage-code" id="mode-code-evaluasi"></div>
+      <div class="stage-interp" id="mode-interp-evaluasi"></div>
+      <div class="pres-slide-points" id="pres-points-evaluasi"></div>
+      <div class="stage-ci-bottom" id="ci-evaluasi"></div>
+      </div>
     </section>
 
     <!-- TAB 8: CATATAN METODE & KETERBATASAN -->
@@ -1281,8 +1734,11 @@
       <div class="tab-header">
         <p class="tab-kicker">Bagian 8 · Metodologi &amp; Tata Kelola Interpretasi</p>
         <h1 class="tab-title">Catatan Metode dan Keterbatasan Penelitian</h1>
+        <h1 class="pres-finding-title" id="pres-title-metode"></h1>
         <p class="tab-desc">Batasan ruang lingkup analisis agar hasil klastering tidak disalahgunakan dalam perencanaan kebijakan maupun alokasi anggaran.</p>
       </div>
+      <div class="mode-stage">
+      <div class="stage-visuals">
 
       <div class="panel">
         <article class="method-article">
@@ -1308,7 +1764,12 @@
         </article>
       </div>
 
-      <div id="ci-metode"></div>
+      </div>
+      <div class="stage-code" id="mode-code-metode"></div>
+      <div class="stage-interp" id="mode-interp-metode"></div>
+      <div class="pres-slide-points" id="pres-points-metode"></div>
+      <div class="stage-ci-bottom" id="ci-metode"></div>
+      </div>
     </section>
 
     <!-- TAB 9: DATA MENTAH (OPSIONAL GEOJSON) -->
@@ -1344,6 +1805,64 @@
       </div>
     </section>
   </main>
+
+  <!-- Bilah Kemajuan & Kontrol Mode Presentasi -->
+  <div class="pres-bar" id="presBar" role="region" aria-label="Kontrol presentasi">
+    <div class="pres-progress-track"><div class="pres-progress-fill" id="presProgressFill"></div></div>
+    <div class="pres-bar-inner">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="mono" style="font-size:13px;font-weight:600;" id="presSlideCounter">Bagian 1 / 8</span>
+        <span style="font-size:14px;font-weight:600;" id="presSlideName">Ringkasan</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="presPrevBtn">&larr; Sebelumnya</button>
+        <button type="button" class="btn btn-sm" id="presNextBtn">Berikutnya &rarr;</button>
+        <button type="button" class="btn btn-sm btn-primary" id="presShowCodeBtn">Tampilkan kode (C)</button>
+        <button type="button" class="btn btn-sm" id="presFullscreenBtn">Layar penuh (F)</button>
+        <button type="button" class="btn btn-sm" id="presExitBtn">Keluar (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lapisan Kode untuk Mode Presentasi -->
+  <div class="modal-backdrop" id="presCodeOverlay" role="dialog" aria-modal="true" aria-labelledby="presCodeTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <h2 id="presCodeTitle" style="font-size:20px;">Kode Notebook Terkait</h2>
+          <p style="margin:2px 0 0;font-size:13px;color:var(--muted);">Klik baris kode untuk menyorot; tekan Esc atau C untuk menutup.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn btn-sm font-dec-btn">A-</button>
+          <button type="button" class="btn btn-sm font-inc-btn">A+</button>
+          <button type="button" class="btn btn-sm" id="closePresCodeBtn">Tutup (Esc)</button>
+        </div>
+      </div>
+      <div id="presCodeOverlayBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Daftar Pintasan Keyboard -->
+  <div class="modal-backdrop" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-head">
+        <h2 id="shortcutsTitle" style="font-size:19px;">Pintasan Keyboard</h2>
+        <button type="button" class="btn btn-sm" id="closeShortcutsBtn">Tutup (Esc)</button>
+      </div>
+      <table class="data-table">
+        <tbody>
+          <tr><td class="mono" style="font-weight:600;">1 / 2 / 3 / 4</td><td>Pindah mode: Hasil / Kode / Interpretasi / Presentasi</td></tr>
+          <tr><td class="mono" style="font-weight:600;">&larr; / &rarr;</td><td>Bagian sebelumnya / berikutnya</td></tr>
+          <tr><td class="mono" style="font-weight:600;">C</td><td>Buka atau tutup lapisan kode (Mode Presentasi / Hasil)</td></tr>
+          <tr><td class="mono" style="font-weight:600;">F</td><td>Masuk atau keluar mode layar penuh (Fullscreen)</td></tr>
+          <tr><td class="mono" style="font-weight:600;">+ / -</td><td>Perbesar / perkecil ukuran huruf kode</td></tr>
+          <tr><td class="mono" style="font-weight:600;">?</td><td>Tampilkan atau tutup daftar pintasan ini</td></tr>
+          <tr><td class="mono" style="font-weight:600;">Esc</td><td>Tutup lapisan kode / modal / keluar layar penuh</td></tr>
+        </tbody>
+      </table>
+      <p style="margin:12px 0 0;font-size:12.5px;color:var(--muted);">Pintasan tidak aktif saat kursor sedang mengetik di kolom pencarian atau kolom nama klaster.</p>
+    </div>
+  </div>
 
   <footer class="site-footer">
     <div class="container footer-inner">
@@ -1382,6 +1901,29 @@
       ];
       var MAX_RAW_GEOJSON_BYTES = 150 * 1024 * 1024;
       var LS_CLUSTER_NAMES_KEY = 'surabaya_raya_cluster_names_v1';
+      var LS_FONT_SIZE_KEY = 'surabaya_raya_code_font_px_v1';
+      var PRESENTATION_ORDER = ['ringkasan', 'data', 'fitur', 'pilih-k', 'klaster', 'profil', 'evaluasi', 'metode'];
+      var PRES_SECTION_NAMES = {
+        ringkasan: 'Ringkasan',
+        data: 'Data dan integrasi',
+        fitur: 'Fitur dan korelasi',
+        'pilih-k': 'Pemilihan k',
+        klaster: 'Hasil klaster',
+        profil: 'Profil klaster',
+        evaluasi: 'Evaluasi',
+        metode: 'Keterbatasan'
+      };
+      var TAB_TITLES = {
+        ringkasan: 'Ringkasan',
+        data: 'Data dan integrasi',
+        fitur: 'Fitur dan korelasi',
+        'pilih-k': 'Pemilihan k',
+        klaster: 'Hasil klaster',
+        profil: 'Profil klaster',
+        evaluasi: 'Evaluasi pembanding',
+        metode: 'Catatan metode dan keterbatasan',
+        mentah: 'Data mentah'
+      };
 
       // =======================================================================
       // 2. DATA CONTOH BAWAAN YANG LENGKAP & KONSISTEN SECARA MATEMATIS
@@ -1514,9 +2056,14 @@
       // =======================================================================
       var state = {
         activeTab: 'ringkasan',
+        viewMode: 'hasil',
+        codeFontSize: 18,
+        allCellsCollapsed: false,
+        presIdleTimer: null,
         driveToken: null,
         driveTokenExp: 0,
-        loaderOpen: true,
+        loaderOpen: false,
+        basemapMode: 'osm',
         fileStatuses: {},
         data: {
           nodes: [],
@@ -2066,12 +2613,15 @@
             klaster: { code: [], interp: [] },
             profil: { code: [], interp: [] },
             evaluasi: { code: [], interp: [] },
-            metode: { code: [], interp: [] }
+            metode: { code: [], interp: [] },
+            trace: []
           };
           if (!nb || !Array.isArray(nb.cells)) return mapped;
 
           var currentSecNum = 0;
           var currentHeading = '';
+          var codeCounter = 0;
+          var lastCodeTab = 'ringkasan';
 
           nb.cells.forEach(function (cell) {
             var src = NotebookMapper.getSourceText(cell);
@@ -2081,21 +2631,31 @@
               var m = src.match(/^#{1,3}\s+(\d+)\.\s*(.+)/m);
               if (m) {
                 currentSecNum = parseInt(m[1], 10);
-                currentHeading = m[2].toLowerCase();
+                currentHeading = m[2].trim();
               } else {
                 var h = src.match(/^#{1,3}\s+(.+)/m);
-                if (h) currentHeading = h[1].toLowerCase();
+                if (h) currentHeading = h[1].trim();
               }
             }
 
-            var targetTab = NotebookMapper.resolveTab(currentSecNum, currentHeading, src, cell.cell_type);
-            if (!targetTab) return;
-
             if (cell.cell_type === 'code') {
-              mapped[targetTab].code.push(src);
+              codeCounter++;
+              var targetTab = NotebookMapper.resolveTab(currentSecNum, currentHeading, src, 'code');
+              if (targetTab && mapped[targetTab]) {
+                mapped[targetTab].code.push({
+                  cellNum: codeCounter,
+                  source: src,
+                  section: (currentSecNum ? currentSecNum + '. ' : '') + currentHeading
+                });
+                mapped.trace.push({ cellNum: codeCounter, tabId: targetTab, section: currentHeading });
+                lastCodeTab = targetTab;
+              }
             } else if (cell.cell_type === 'markdown') {
-              if (/^\s*\*\*Interpretasi\.\*\*/i.test(src) || /\*\*Interpretasi\.\*\*/i.test(src)) {
-                mapped[targetTab].interp.push(src);
+              if (/\*\*Interpretasi\.\*\*/i.test(src)) {
+                var interpTab = NotebookMapper.resolveTab(currentSecNum, currentHeading, src, 'markdown') || lastCodeTab;
+                if (interpTab && mapped[interpTab]) {
+                  mapped[interpTab].interp.push(src);
+                }
               }
             }
           });
@@ -2103,44 +2663,58 @@
         },
 
         resolveTab: function (secNum, heading, src, cellType) {
-          var low = (heading + ' ' + src).toLowerCase();
-          if (secNum === 1 || secNum === 2) return 'ringkasan';
-          if (secNum >= 3 && secNum <= 5) return 'data';
-          if (secNum >= 6 && secNum <= 9) return 'fitur';
-          if (secNum === 10 || secNum === 11) {
-            // Pencocokan kata kunci untuk bagian 10 dan 11 pada tab 4..7
-            if (/\b(evaluasi_k|elbow|davies_bouldin|range\(2|pemilihan k)\b/i.test(low)) return 'pilih-k';
-            if (/\b(ward|dbscan|ari_|stabilitas|isolationforest|outlier_if|pembanding)\b/i.test(low)) return 'evaluasi';
-            if (/\b(profil|radar|boxplot|crosstab|usulan_nama|z_mean)\b/i.test(low)) return 'profil';
-            if (/\b(kmeans|pca|pc1|pc2|hasil klaster)\b/i.test(low)) return 'klaster';
-            return 'klaster';
+          var lowCode = src.toLowerCase();
+          var lowHead = heading.toLowerCase();
+          if (secNum === 1) return 'ringkasan';
+          if (secNum >= 2 && secNum <= 7) return 'data';
+          if (secNum === 8 || secNum === 9) return 'fitur';
+          if (secNum === 10) {
+            if (/isolationforest/.test(lowCode) || /feat\["outlier_if"\]\s*=/.test(lowCode)) return 'evaluasi';
+            return 'fitur';
           }
-          if (secNum >= 12 || /keterbatasan|catatan metode/i.test(heading)) return 'metode';
+          if (secNum === 11) {
+            if (/evaluasi_k|for\s+k\s+in\s+range|elbow/.test(lowCode) || (/davies_bouldin_score/.test(lowCode) && /range\(/.test(lowCode))) return 'pilih-k';
+            if (/ward|agglomerative|dbscan|adjusted_rand_score|ari_|nearestneighbors|stabilitas|isolationforest/.test(lowCode)) return 'evaluasi';
+            if (/prof_|profil_klaster|boxplot|crosstab|skor_fasilitas/.test(lowCode) || (lowCode.indexOf('heatmap') !== -1 && lowCode.indexOf('spearman') === -1)) return 'profil';
+            if (/kmeans|pca|folium|circlemarker|peta/.test(lowCode)) return 'klaster';
+            return cellType === 'markdown' ? null : 'klaster';
+          }
+          if (secNum >= 12) {
+            if (/wrangling_log/.test(lowCode) || /wrangling/.test(lowCode)) return 'data';
+            return 'metode';
+          }
+          if (/keterbatasan|kesimpulan|catatan metode/.test(lowHead)) return 'metode';
+          return cellType === 'markdown' ? null : 'ringkasan';
+        },
 
-          // Fallback kata kunci bila heading tidak bernomor standar
-          if (/wrangling|dedup|missing|integrasi/.test(low)) return 'data';
-          if (/spearman|korelasi|varians|kolom_log|fitur_final/.test(low)) return 'fitur';
-          if (/evaluasi_k|elbow/.test(low)) return 'pilih-k';
-          if (/ward|dbscan|isolation/.test(low)) return 'evaluasi';
-          if (/profil|crosstab/.test(low)) return 'profil';
-          if (/kmeans|pca/.test(low)) return 'klaster';
-          if (/keterbatasan/.test(low)) return 'metode';
-          return cellType === 'markdown' ? 'ringkasan' : null;
+        highlightPythonLine: function (lineText) {
+          var s = String(lineText || '');
+          var tokenRe = /(#.*$|f?r?"(?:\\.|[^"\\])*"|f?r?'(?:\\.|[^'\\])*'|\b(?:import|from|as|def|return|for|in|if|else|elif|with|try|except|pass|break|continue|lambda|True|False|None|and|or|not)\b|\b[a-zA-Z_][a-zA-Z0-9_]*(?=\s*\()|\b\d+(?:\.\d+)?\b)/g;
+          var out = '';
+          var last = 0;
+          var m;
+          while ((m = tokenRe.exec(s)) !== null) {
+            if (m.index > last) out += escapeHtml(s.slice(last, m.index));
+            var tok = m[0];
+            if (tok.charAt(0) === '#') {
+              out += '<span class="syn-com">' + escapeHtml(tok) + '</span>';
+            } else if (/^(f?r?["'])/.test(tok)) {
+              out += '<span class="syn-str">' + escapeHtml(tok) + '</span>';
+            } else if (/^(import|from|as|def|return|for|in|if|else|elif|with|try|except|pass|break|continue|lambda|True|False|None|and|or|not)$/.test(tok)) {
+              out += '<span class="syn-kw">' + escapeHtml(tok) + '</span>';
+            } else if (/^\d/.test(tok)) {
+              out += '<span class="syn-num">' + escapeHtml(tok) + '</span>';
+            } else {
+              out += '<span class="syn-fn">' + escapeHtml(tok) + '</span>';
+            }
+            last = tokenRe.lastIndex;
+          }
+          if (last < s.length) out += escapeHtml(s.slice(last));
+          return out;
         },
 
         highlightPython: function (code) {
-          var escaped = escapeHtml(code);
-          // Tokenisasi baris agar komentar/string tidak bertabrakan dengan tag span
-          return escaped.split('\n').map(function (line) {
-            var comIdx = line.indexOf('#');
-            var codePart = comIdx >= 0 ? line.slice(0, comIdx) : line;
-            var comPart = comIdx >= 0 ? '<span class="syn-com">' + line.slice(comIdx) + '</span>' : '';
-            codePart = codePart
-              .replace(/(&#39;[^&#]*&#39;|&quot;[^&]*&quot;)/g, '<span class="syn-str">$1</span>')
-              .replace(/\b(import|from|as|def|return|for|in|if|else|elif|with|True|False|None|and|or|not)\b/g, '<span class="syn-kw">$1</span>')
-              .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="syn-num">$1</span>');
-            return codePart + comPart;
-          }).join('\n');
+          return String(code || '').split('\n').map(NotebookMapper.highlightPythonLine).join('\n');
         },
 
         renderMarkdownSafe: function (mdText) {
@@ -2313,80 +2887,341 @@
             } else out.push('Komposisi wilayah: belum dapat disimpulkan.');
           }
           return out;
+        },
+
+        findingHeadline: function (tabId) {
+          var r = state.data.ringkasan;
+          var nodes = state.data.nodes;
+          if (tabId === 'ringkasan') {
+            if (r && nodes.length > 0 && isFinite(r.silhouette)) {
+              return 'Terbentuk ' + r.k + ' klaster dari ' + fmtInt(nodes.length) + ' simpul bersih dengan silhouette ' + fmtNum(r.silhouette, 3) + ' (' + Interpreter.silhouetteLabel(r.silhouette) + ')';
+            }
+            return 'Ringkasan hasil segmentasi simpul: belum dapat disimpulkan';
+          }
+          if (tabId === 'data') {
+            if (r && isFinite(r.n_simpul_mentah) && isFinite(r.n_simpul_bersih)) {
+              return 'Deduplikasi ' + r.dedup_meter + ' m menyaring ' + fmtInt(r.n_simpul_mentah) + ' simpul mentah menjadi ' + fmtInt(r.n_simpul_bersih) + ' simpul bersih';
+            }
+            return 'Integrasi dan pembersihan data: belum dapat disimpulkan';
+          }
+          if (tabId === 'fitur') {
+            if (r && Array.isArray(r.fitur_final)) {
+              return 'Sebanyak ' + r.fitur_final.length + ' fitur final dipertahankan setelah seleksi korelasi Spearman';
+            }
+            return 'Seleksi fitur dan korelasi: belum dapat disimpulkan';
+          }
+          if (tabId === 'pilih-k') {
+            var ev = state.data.evaluasiK;
+            if (r && ev && ev.length) {
+              var ch = ev.find(function (x) { return x.k === r.k; });
+              if (ch) return 'Nilai k = ' + r.k + ' dipilih dengan silhouette ' + fmtNum(ch.silhouette, 3) + ' dan Davies-Bouldin ' + fmtNum(ch.davies_bouldin, 3);
+            }
+            return 'Pemilihan jumlah klaster k: belum dapat disimpulkan';
+          }
+          if (tabId === 'klaster') {
+            if (nodes.length > 0) {
+              var cc = {};
+              nodes.forEach(function (n) { cc[n.klaster] = (cc[n.klaster] || 0) + 1; });
+              var topC = Object.keys(cc).sort(function (a, b) { return cc[b] - cc[a]; })[0];
+              return getClusterName(topC) + ' merupakan segmen terbesar (' + cc[topC] + ' dari ' + nodes.length + ' simpul, ' + fmtNum(cc[topC] / nodes.length * 100, 1) + '%)';
+            }
+            return 'Sebaran klaster simpul: belum dapat disimpulkan';
+          }
+          if (tabId === 'profil') {
+            var pz = state.data.profilZ;
+            if (pz && pz.rows && pz.rows.length) {
+              var best = { abs: -1, cid: null, feat: '', val: 0 };
+              pz.rows.forEach(function (row) {
+                pz.features.forEach(function (f) {
+                  var v = row.values[f];
+                  if (isFinite(v) && Math.abs(v) > best.abs) best = { abs: Math.abs(v), cid: row.klaster, feat: f, val: v };
+                });
+              });
+              if (best.cid !== null) {
+                return getClusterName(best.cid) + ' mencatat simpangan tertinggi pada ' + formatLabelFeature(best.feat) + ' (Z = ' + fmtSigned(best.val, 2) + ')';
+              }
+            }
+            return 'Profil karakteristik klaster: belum dapat disimpulkan';
+          }
+          if (tabId === 'evaluasi') {
+            if (r && isFinite(r.ari_ward)) {
+              return 'Kesepakatan K-Means vs Ward mencapai ARI ' + fmtNum(r.ari_ward, 3) + ' (' + Interpreter.ariLabel(r.ari_ward) + ') dengan stabilitas ' + fmtNum(r.stabilitas_ari_rata2, 3);
+            }
+            return 'Evaluasi lintas algoritma: belum dapat disimpulkan';
+          }
+          if (tabId === 'metode') {
+            return 'Hasil menggambarkan karakter kawasan simpul dan tidak membuktikan kebutuhan pendanaan';
+          }
+          return TAB_TITLES[tabId] || '';
         }
       };
 
       // =======================================================================
-      // 8. RENDER PANEL "KODE DAN INTERPRETASI" DI SETIAP TAB
+      // 8. RENDER PANEL KODE, INTERPRETASI, & MODE PRESENTASI
       // =======================================================================
+      var cellSourceCache = {};
+
+      function buildCodeCellCardsHtml(cells, emptyMsg) {
+        if (!cells || !cells.length) {
+          return '<div class="panel"><p style="margin:0;color:var(--muted);">' + emptyMsg + '</p></div>';
+        }
+        return cells.map(function (c) {
+          cellSourceCache[c.cellNum] = c.source;
+          var lines = String(c.source || '').split('\n');
+          var linesHtml = lines.map(function (ln, idx) {
+            return '<div class="code-line" data-ln="' + (idx + 1) + '">' +
+              '<span class="code-ln">' + (idx + 1) + '</span>' +
+              '<span class="code-txt">' + (NotebookMapper.highlightPythonLine(ln) || ' ') + '</span>' +
+            '</div>';
+          }).join('');
+
+          return '<div class="code-cell-card' + (state.allCellsCollapsed ? ' is-collapsed' : '') + '" data-cell-num="' + c.cellNum + '">' +
+            '<div class="code-cell-head">' +
+              '<div>' +
+                '<span class="code-cell-badge">Cell ' + c.cellNum + '</span>' +
+                (c.section ? ' <span class="code-cell-meta">· ' + escapeHtml(c.section) + '</span>' : '') +
+              '</div>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="btn btn-sm toggle-cell-btn">' + (state.allCellsCollapsed ? 'Buka' : 'Lipat') + '</button>' +
+                '<button type="button" class="btn btn-sm copy-cell-btn" data-copy-cell="' + c.cellNum + '">Salin kode</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="code-cell-scroll">' +
+              '<div class="code-lines" tabindex="0" aria-label="Kode Cell ' + c.cellNum + ', klik baris untuk menyorot">' + linesHtml + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function buildNotLoadedInviteHtml() {
+        return '<div class="panel">' +
+          '<p style="margin:0 0 10px;font-size:15px;">Berkas <span class="mono">Transit_Area_Intelligence.ipynb</span> belum dimuat.</p>' +
+          '<p style="margin:0 0 12px;color:var(--muted);font-size:14px;">Muat berkas notebook lewat <strong>Hubungkan Google Drive</strong> atau seret-dan-lepas di <strong>Sumber Data &amp; Berkas</strong>. Mode Hasil tetap berfungsi penuh tanpa berkas notebook.</p>' +
+          '<button type="button" class="btn btn-sm btn-primary trigger-ipynb-upload">Unggah berkas .ipynb sekarang</button>' +
+        '</div>';
+      }
+
+      function renderClampableProse(htmlContent, blockId) {
+        // Pisahkan paragraf panjang & daftar butir agar maksimal 4 unit/kalimat terlihat terlebih dahulu
+        var temp = document.createElement('div');
+        temp.innerHTML = htmlContent;
+        var units = [];
+        Array.from(temp.children).forEach(function (el) {
+          if (el.tagName === 'UL' || el.tagName === 'OL') {
+            Array.from(el.children).forEach(function (li) { units.push('<li>' + li.innerHTML + '</li>'); });
+          } else if (el.tagName === 'P') {
+            var parts = el.innerHTML.split(/(?<=[.!?])\s+(?=[A-Z0-9*<`])/);
+            if (parts.length > 4) {
+              units.push('<p>' + parts.slice(0, 4).join(' ') + '</p>');
+              parts.slice(4).forEach(function (s) {
+                if (s.trim()) units.push('<p>' + s + '</p>');
+              });
+            } else {
+              units.push(el.outerHTML);
+            }
+          } else {
+            units.push(el.outerHTML);
+          }
+        });
+        if (units.length <= 4) return htmlContent;
+        var head = units.slice(0, 4).map(function (u) { return u.indexOf('<li>') === 0 ? '<ul>' + u + '</ul>' : u; }).join('');
+        var tail = units.slice(4).map(function (u) { return u.indexOf('<li>') === 0 ? '<ul>' + u + '</ul>' : u; }).join('');
+        var moreLabel = 'Selengkapnya (' + (units.length - 4) + ' lagi)';
+        return head +
+          '<div class="interp-extra" id="' + blockId + '" hidden>' + tail + '</div>' +
+          '<button type="button" class="btn-link toggle-more-btn" data-more-target="' + blockId + '" data-more-label="' + escapeHtml(moreLabel) + '" aria-expanded="false">' + moreLabel + '</button>';
+      }
+
       function renderCodeAndInterpretationPanels() {
         var mapped = state.data.notebook ? NotebookMapper.mapCellsToTabs(state.data.notebook) : null;
-        var tabs = ['ringkasan', 'data', 'fitur', 'pilih-k', 'klaster', 'profil', 'evaluasi', 'metode'];
+        var tabs = PRESENTATION_ORDER;
 
         tabs.forEach(function (tabId) {
-          var host = document.getElementById('ci-' + tabId);
-          if (!host) return;
-
-          var codeHtml = '';
-          var nbInterpHtml = '';
-          if (!mapped) {
-            var invite = '<p style="margin:0;color:var(--muted);font-size:13.5px;">Berkas <span class="mono">Transit_Area_Intelligence.ipynb</span> belum dimuat. Muat berkas notebook lewat Mode A (Google Drive) atau Mode B (unggah manual) untuk menampilkan sel kode dan catatan interpretasi asli dari notebook.</p>';
-            codeHtml = invite;
-            nbInterpHtml = invite;
-          } else {
-            var bucket = mapped[tabId];
-            if (bucket.code.length === 0) {
-              codeHtml = '<p style="margin:0;color:var(--muted);font-size:13.5px;">Tidak ada sel kode yang terpetakan pada bagian ini di berkas notebook.</p>';
-            } else {
-              var combinedCode = bucket.code.join('\n\n# ' + '-'.repeat(40) + '\n\n');
-              codeHtml =
-                '<details class="code-details">' +
-                  '<summary>Tampilkan kode Python terkait (' + bucket.code.length + ' sel)</summary>' +
-                  '<div class="code-toolbar">' +
-                    '<button type="button" class="btn btn-sm copy-code-btn" data-copy-tab="' + tabId + '">Salin kode</button>' +
-                  '</div>' +
-                  '<pre class="code-pre"><code>' + NotebookMapper.highlightPython(combinedCode) + '</code></pre>' +
-                '</details>';
-            }
-
-            if (bucket.interp.length === 0) {
-              nbInterpHtml = '<p style="margin:0;color:var(--muted);font-size:13.5px;">Tidak ditemukan sel markdown diawali <span class="mono">**Interpretasi.**</span> untuk bagian ini.</p>';
-            } else {
-              nbInterpHtml = '<div class="md-render">' + bucket.interp.map(NotebookMapper.renderMarkdownSafe).join('') + '</div>';
-            }
-          }
-
           var autoBullets = Interpreter.generateForTab(tabId);
           var autoHtml = '<ul class="auto-interp-list">' + autoBullets.map(function (b) { return '<li>' + escapeHtml(b) + '</li>'; }).join('') + '</ul>';
 
-          host.innerHTML =
-            '<div class="ci-panel">' +
-              '<div class="ci-header">' +
-                '<h2 class="ci-title">Kode dan Interpretasi</h2>' +
-                '<span style="font-size:12px;color:var(--muted);">Referensi notebook &amp; pembacaan otomatis berbasis ambang baku</span>' +
+          // 1. Panel Mode HASIL (terlipat secara default)
+          var host = document.getElementById('ci-' + tabId);
+          if (host) {
+            var codeHtml = '';
+            var nbInterpHtml = '';
+            if (!mapped) {
+              var invite = '<p style="margin:0;color:var(--muted);font-size:13.5px;">Berkas <span class="mono">Transit_Area_Intelligence.ipynb</span> belum dimuat. Muat berkas notebook lewat Mode A atau Mode B untuk menampilkan sel kode dan interpretasi notebook.</p>';
+              codeHtml = invite;
+              nbInterpHtml = invite;
+            } else {
+              var bucket = mapped[tabId];
+              if (!bucket.code.length) {
+                codeHtml = '<p style="margin:0;color:var(--muted);font-size:13.5px;">Tidak ada sel kode yang terpetakan pada bagian ini.</p>';
+              } else {
+                var joined = bucket.code.map(function (c) { return c.source; }).join('\n\n');
+                codeHtml =
+                  '<details class="code-details">' +
+                    '<summary>Tampilkan kode Python terkait (' + bucket.code.map(function (c) { return 'Cell ' + c.cellNum; }).join(', ') + ')</summary>' +
+                    '<div class="code-toolbar"><button type="button" class="btn btn-sm copy-code-btn">Salin kode</button></div>' +
+                    '<pre class="code-pre"><code>' + NotebookMapper.highlightPython(joined) + '</code></pre>' +
+                  '</details>';
+              }
+              nbInterpHtml = bucket.interp.length
+                ? '<div class="md-render">' + bucket.interp.map(NotebookMapper.renderMarkdownSafe).join('') + '</div>'
+                : '<p style="margin:0;color:var(--muted);font-size:13.5px;">Tidak ditemukan sel markdown diawali <span class="mono">**Interpretasi.**</span> untuk bagian ini.</p>';
+            }
+
+            host.innerHTML =
+              '<div class="ci-panel">' +
+                '<div class="ci-header">' +
+                  '<h2 class="ci-title">Kode dan Interpretasi</h2>' +
+                  '<span style="font-size:12px;color:var(--muted);">Referensi notebook &amp; pembacaan otomatis berbasis ambang baku</span>' +
+                '</div>' +
+                '<div class="ci-body">' +
+                  '<div class="ci-block"><p class="ci-block-label">(a) Kode</p>' + codeHtml + '</div>' +
+                  '<div class="ci-block"><p class="ci-block-label">(b) Interpretasi notebook</p>' + nbInterpHtml + '</div>' +
+                  '<div class="ci-block"><p class="ci-block-label">(c) Interpretasi dari data kamu</p>' + autoHtml + '</div>' +
+                '</div>' +
+              '</div>';
+          }
+
+          // 2. Panel Mode KODE (kiri 55%)
+          var codePane = document.getElementById('mode-code-' + tabId);
+          if (codePane) {
+            if (!mapped) {
+              codePane.innerHTML = buildNotLoadedInviteHtml();
+            } else {
+              var bCode = mapped[tabId].code;
+              var traceHtml = '<div class="cell-map-trace"><strong>Pelacakan Pemetaan Sel ke Tab (' + mapped.trace.length + ' sel kode):</strong>' +
+                '<div class="cell-trace-grid">' + mapped.trace.map(function (t) {
+                  return '<div class="mono" style="font-size:11.5px;' + (t.tabId === tabId ? 'color:var(--accent);font-weight:600;' : 'color:var(--muted);') + '">Cell ' + t.cellNum + ' &rarr; ' + escapeHtml(TAB_TITLES[t.tabId] || t.tabId) + '</div>';
+                }).join('') + '</div></div>';
+
+              codePane.innerHTML =
+                '<div class="code-toolbar-bar">' +
+                  '<div style="font-size:13px;font-weight:600;">Sel Kode Tab Ini (' + bCode.length + ' sel)</div>' +
+                  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                    '<button type="button" class="btn btn-sm font-dec-btn" aria-label="Perkecil huruf kode">A-</button>' +
+                    '<span class="mono code-size-label" style="font-size:12.5px;">' + state.codeFontSize + 'px</span>' +
+                    '<button type="button" class="btn btn-sm font-inc-btn" aria-label="Perbesar huruf kode">A+</button>' +
+                    '<button type="button" class="btn btn-sm toggle-all-cells-btn">' + (state.allCellsCollapsed ? 'Buka semua' : 'Lipat semua') + '</button>' +
+                  '</div>' +
+                '</div>' +
+                buildCodeCellCardsHtml(bCode, 'Tidak ada sel kode notebook yang terpetakan pada tab ini.') +
+                traceHtml;
+            }
+          }
+
+          // 3. Panel Mode INTERPRETASI (kanan, font >= 18px, max 3-5 kalimat)
+          var interpPane = document.getElementById('mode-interp-' + tabId);
+          if (interpPane) {
+            var nbBlock;
+            if (!mapped) {
+              nbBlock = buildNotLoadedInviteHtml();
+            } else {
+              var bInt = mapped[tabId].interp;
+              var rawMdHtml = bInt.length
+                ? bInt.map(NotebookMapper.renderMarkdownSafe).join('')
+                : '<p style="color:var(--muted);">Belum ditemukan sel markdown <span class="mono">**Interpretasi.**</span> untuk bagian ini.</p>';
+              nbBlock = '<div class="interp-prose">' + renderClampableProse(rawMdHtml, 'nb-extra-' + tabId) + '</div>';
+            }
+
+            var autoUl = '<ul>' + autoBullets.map(function (b) { return '<li>' + escapeHtml(b) + '</li>'; }).join('') + '</ul>';
+            interpPane.innerHTML =
+              '<div class="interp-card">' +
+                '<h3>a) Interpretasi notebook</h3>' + nbBlock +
               '</div>' +
-              '<div class="ci-body">' +
-                '<div class="ci-block"><p class="ci-block-label">(a) Kode</p>' + codeHtml + '</div>' +
-                '<div class="ci-block"><p class="ci-block-label">(b) Interpretasi notebook</p>' + nbInterpHtml + '</div>' +
-                '<div class="ci-block"><p class="ci-block-label">(c) Interpretasi dari data kamu</p>' + autoHtml + '</div>' +
-              '</div>' +
-            '</div>';
+              '<div class="interp-card">' +
+                '<h3>b) Interpretasi dari data kamu</h3>' +
+                '<div class="interp-prose">' + renderClampableProse(autoUl, 'auto-extra-' + tabId) + '</div>' +
+              '</div>';
+          }
+
+          // 4. Judul Temuan & Poin Ringkas untuk Mode PRESENTASI
+          var presTitleEl = document.getElementById('pres-title-' + tabId);
+          if (presTitleEl) {
+            presTitleEl.textContent = Interpreter.findingHeadline(tabId);
+          }
+          var presPoints = document.getElementById('pres-points-' + tabId);
+          if (presPoints) {
+            var topPts = autoBullets.slice(0, 3);
+            presPoints.innerHTML =
+              '<div style="font-size:12px;font-weight:600;color:var(--muted);">Temuan Utama dari Data</div>' +
+              '<ul>' + topPts.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>';
+          }
         });
+
+        updatePresentationOverlayBody();
+      }
+
+      function updatePresentationOverlayBody() {
+        var body = document.getElementById('presCodeOverlayBody');
+        if (!body) return;
+        if (!state.data.notebook) {
+          body.innerHTML = buildNotLoadedInviteHtml();
+          return;
+        }
+        var mapped = NotebookMapper.mapCellsToTabs(state.data.notebook);
+        var cells = (mapped[state.activeTab] && mapped[state.activeTab].code) || [];
+        body.innerHTML = buildCodeCellCardsHtml(cells, 'Tidak ada sel kode notebook pada bagian presentasi ini.');
       }
 
       // =======================================================================
       // 9. PEMBUAT PETA LEAFLET & GRAFIK CHART.JS / KANVAS
       // =======================================================================
+      var OSM_BASEMAPS = {
+        osm: {
+          label: 'OSM Standar',
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          attribution: '&copy; OpenStreetMap contributors'
+        },
+        light: {
+          label: 'OSM Terang',
+          url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+        }
+      };
+
+      function updateBasemapButtons() {
+        var lbl = 'Peta: ' + (OSM_BASEMAPS[state.basemapMode] ? OSM_BASEMAPS[state.basemapMode].label : 'OSM Standar');
+        document.querySelectorAll('.toggle-basemap-btn').forEach(function (btn) {
+          btn.textContent = lbl;
+        });
+      }
+
+      function applyBasemapToAllMaps(modeKey) {
+        if (!OSM_BASEMAPS[modeKey]) modeKey = 'osm';
+        state.basemapMode = modeKey;
+        var cfg = OSM_BASEMAPS[modeKey];
+        Object.keys(state.maps).forEach(function (id) {
+          var ctx = state.maps[id];
+          if (ctx && ctx.tileLayer) {
+            ctx.tileErrors = 0;
+            ctx.tileLoaded = false;
+            ctx.tileLayer.setUrl(cfg.url);
+            if (ctx.map.attributionControl) {
+              ctx.map.attributionControl.setPrefix(false);
+            }
+          }
+        });
+        updateBasemapButtons();
+      }
+
       function ensureMap(containerId, center, zoom) {
         if (typeof L === 'undefined') return null;
         if (!state.maps[containerId]) {
           var map = L.map(containerId, { center: center || [-7.295, 112.715], zoom: zoom || 11 });
-          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          var cfg = OSM_BASEMAPS[state.basemapMode] || OSM_BASEMAPS.osm;
+          var tileLayer = L.tileLayer(cfg.url, {
             maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
+            attribution: cfg.attribution
           }).addTo(map);
           var layer = L.layerGroup().addTo(map);
-          state.maps[containerId] = { map: map, layer: layer, lookup: {} };
+          var ctx = { map: map, tileLayer: tileLayer, layer: layer, lookup: {}, pendingBounds: null, tileErrors: 0, tileLoaded: false };
+          tileLayer.on('tileload', function () { ctx.tileLoaded = true; });
+          tileLayer.on('tileerror', function () {
+            ctx.tileErrors++;
+            if (!ctx.tileLoaded && ctx.tileErrors >= 3 && state.basemapMode === 'osm') {
+              applyBasemapToAllMaps('light');
+            }
+          });
+          state.maps[containerId] = ctx;
         }
         return state.maps[containerId];
       }
@@ -2395,6 +3230,17 @@
         if (jenis === 'halte') return 11;
         if (jenis === 'stasiun') return 17;
         return 19;
+      }
+
+      function applyPendingBoundsIfVisible(ctx) {
+        if (!ctx || !ctx.map) return;
+        var el = ctx.map.getContainer();
+        if (!el || el.offsetWidth <= 0 || el.offsetHeight <= 0) return;
+        ctx.map.invalidateSize(false);
+        if (ctx.pendingBounds) {
+          ctx.map.fitBounds(ctx.pendingBounds, { padding: [24, 24], maxZoom: 13 });
+          ctx.pendingBounds = null;
+        }
       }
 
       function populateClusterMap(mapId, nodes, clusterAccessor, fit) {
@@ -2430,9 +3276,8 @@
           bounds.push([n.lat, n.lon]);
         });
 
-        if (fit && bounds.length > 0) {
-          ctx.map.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
-        }
+        ctx.pendingBounds = (fit && bounds.length > 0) ? L.latLngBounds(bounds) : null;
+        applyPendingBoundsIfVisible(ctx);
       }
 
       function makeChart(canvasId, config) {
@@ -2499,6 +3344,10 @@
           jSorted.map(function (j) {
             return '<tr><td>' + escapeHtml(j.charAt(0).toUpperCase() + j.slice(1)) + '</td><td class="is-right mono">' + jCounts[j] + '</td><td class="is-right mono">' + fmtNum(jCounts[j] / nodes.length * 100, 1) + '%</td></tr>';
           }).join('') + '</tbody>';
+
+        document.getElementById('summaryMapTitle').textContent =
+          'Peta Publik OpenStreetMap (' + fmtInt(nodes.length) + ' simpul terklaster di Surabaya Raya)';
+        populateClusterMap('summaryMap', nodes, function (n) { return n.klaster; }, true);
       }
 
       function renderTabData() {
@@ -3422,7 +4271,8 @@
               }
             }
           });
-          if (bounds.length) mapCtx.map.fitBounds(bounds, { padding: [20, 20], maxZoom: 13 });
+          mapCtx.pendingBounds = bounds.length ? L.latLngBounds(bounds) : null;
+          applyPendingBoundsIfVisible(mapCtx);
         }
 
         document.getElementById('rawGeoCountsTable').innerHTML =
@@ -3594,9 +4444,110 @@
       };
 
       // =======================================================================
-      // 13. NAVIGASI TAB & EVENT LISTENERS
+      // 13. NAVIGASI TAB, MODE TAMPILAN, HASH URL, PRESENTASI & PINTASAN
       // =======================================================================
-      function switchTab(tabId) {
+      function refreshVisualSizes() {
+        setTimeout(function () {
+          Object.keys(state.maps).forEach(function (id) {
+            applyPendingBoundsIfVisible(state.maps[id]);
+          });
+          Object.keys(state.charts).forEach(function (cid) {
+            if (state.charts[cid] && typeof state.charts[cid].resize === 'function') {
+              state.charts[cid].resize();
+            }
+          });
+        }, 70);
+      }
+
+      async function tryAutoLoadPublicOutputs() {
+        if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+        var publicFiles = [
+          'nodes.csv', 'ringkasan.json', 'evaluasi_k.csv', 'korelasi_spearman.csv',
+          'profil_klaster_z.csv', 'profil_klaster_asli.csv', 'wrangling_log.csv'
+        ];
+        var loadedAny = false;
+        await Promise.all(publicFiles.map(async function (name) {
+          try {
+            var res = await fetch('./outputs/web/' + name, { cache: 'no-cache' });
+            if (!res.ok) return;
+            var ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (ct.indexOf('text/html') !== -1) return;
+            var txt = await res.text();
+            if (!txt || txt.trimStart().charAt(0) === '<') return;
+            var prevStatus = state.fileStatuses[name];
+            var errs = processLoadedFileText(name, txt, 'Publik (outputs/web)');
+            if (errs.length) {
+              if (prevStatus !== undefined) state.fileStatuses[name] = prevStatus;
+            } else {
+              loadedAny = true;
+            }
+          } catch (e) {}
+        }));
+        if (loadedAny) {
+          renderAllTabs();
+          refreshVisualSizes();
+        }
+      }
+
+      function syncUrlHash() {
+        var cleanTab = String(state.activeTab || 'ringkasan').replace(/[^a-z0-9-]/g, '');
+        var cleanMode = String(state.viewMode || 'hasil').replace(/[^a-z0-9-]/g, '');
+        var nextHash = '#tab=' + cleanTab + '&mode=' + cleanMode;
+        if (window.location.hash !== nextHash) {
+          try { window.history.replaceState(null, '', nextHash); } catch (e) { window.location.hash = nextHash; }
+        }
+      }
+
+      function readUrlHash() {
+        var h = (window.location.hash || '').replace(/^#/, '');
+        if (!h) return;
+        var parts = h.split('&');
+        parts.forEach(function (p) {
+          var kv = p.split('=');
+          if (kv.length !== 2) return;
+          var k = kv[0].replace(/[^a-z0-9-]/g, '');
+          var v = kv[1].replace(/[^a-z0-9-]/g, '');
+          if (k === 'tab' && TAB_TITLES[v]) state.activeTab = v;
+          if (k === 'mode' && ['hasil', 'kode', 'interpretasi', 'presentasi'].indexOf(v) !== -1) state.viewMode = v;
+        });
+      }
+
+      function applyCodeFontSize(px) {
+        var clamped = Math.max(12, Math.min(30, Number(px) || 18));
+        state.codeFontSize = clamped;
+        document.documentElement.style.setProperty('--code-font-size', clamped + 'px');
+        document.querySelectorAll('.code-size-label').forEach(function (el) {
+          el.textContent = clamped + 'px';
+        });
+        try { window.localStorage.setItem(LS_FONT_SIZE_KEY, String(clamped)); } catch (e) {}
+      }
+
+      function updatePresentationChrome() {
+        var idx = PRESENTATION_ORDER.indexOf(state.activeTab);
+        if (idx === -1) idx = 0;
+        var pct = ((idx + 1) / PRESENTATION_ORDER.length) * 100;
+        document.getElementById('presProgressFill').style.width = pct + '%';
+        document.getElementById('presSlideCounter').textContent = 'Bagian ' + (idx + 1) + ' / ' + PRESENTATION_ORDER.length;
+        document.getElementById('presSlideName').textContent = PRES_SECTION_NAMES[PRESENTATION_ORDER[idx]] || TAB_TITLES[PRESENTATION_ORDER[idx]] || '';
+        document.getElementById('presPrevBtn').disabled = idx <= 0;
+        document.getElementById('presNextBtn').disabled = idx >= PRESENTATION_ORDER.length - 1;
+        updatePresentationOverlayBody();
+      }
+
+      function resetPresIdleTimer() {
+        document.body.classList.remove('pres-idle');
+        if (state.presIdleTimer) clearTimeout(state.presIdleTimer);
+        if (state.viewMode === 'presentasi') {
+          state.presIdleTimer = setTimeout(function () {
+            if (state.viewMode === 'presentasi' && !document.getElementById('presCodeOverlay').classList.contains('is-open')) {
+              document.body.classList.add('pres-idle');
+            }
+          }, 3000);
+        }
+      }
+
+      function switchTab(tabId, skipHash) {
+        if (!TAB_TITLES[tabId]) tabId = 'ringkasan';
         state.activeTab = tabId;
         document.querySelectorAll('.tab-btn').forEach(function (btn) {
           var active = btn.getAttribute('data-tab') === tabId;
@@ -3606,13 +4557,51 @@
         document.querySelectorAll('.tab-pane').forEach(function (pane) {
           pane.classList.toggle('is-active', pane.id === 'tab-' + tabId);
         });
+        updatePresentationChrome();
+        if (!skipHash) syncUrlHash();
+        refreshVisualSizes();
+      }
 
-        // Perbaiki ukuran peta Leaflet setelah tab menjadi terlihat
-        setTimeout(function () {
-          Object.keys(state.maps).forEach(function (id) {
-            state.maps[id].map.invalidateSize();
-          });
-        }, 60);
+      function switchMode(modeName, skipHash) {
+        if (['hasil', 'kode', 'interpretasi', 'presentasi'].indexOf(modeName) === -1) modeName = 'hasil';
+        state.viewMode = modeName;
+        document.body.setAttribute('data-mode', modeName);
+        document.querySelectorAll('.mode-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-mode') === modeName;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+
+        if (modeName === 'presentasi') {
+          if (state.activeTab === 'mentah') switchTab('ringkasan', true);
+          resetPresIdleTimer();
+        } else {
+          document.body.classList.remove('pres-idle');
+          if (state.presIdleTimer) clearTimeout(state.presIdleTimer);
+          document.getElementById('presCodeOverlay').classList.remove('is-open');
+        }
+
+        updatePresentationChrome();
+        if (!skipHash) syncUrlHash();
+        refreshVisualSizes();
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      }
+
+      function stepSlide(delta) {
+        var order = state.viewMode === 'presentasi' ? PRESENTATION_ORDER : Object.keys(TAB_TITLES);
+        var idx = order.indexOf(state.activeTab);
+        if (idx === -1) idx = 0;
+        var next = Math.max(0, Math.min(order.length - 1, idx + delta));
+        switchTab(order[next]);
       }
 
       document.addEventListener('DOMContentLoaded', function () {
@@ -3620,12 +4609,66 @@
           document.getElementById('fileProtocolNotice').classList.add('is-visible');
         }
 
+        try {
+          var savedFont = window.localStorage.getItem(LS_FONT_SIZE_KEY);
+          if (savedFont) applyCodeFontSize(savedFont);
+          else applyCodeFontSize(18);
+        } catch (e) { applyCodeFontSize(18); }
+
+        readUrlHash();
         loadSampleBundle();
+        switchTab(state.activeTab, true);
+        switchMode(state.viewMode, true);
+        syncUrlHash();
+        updateBasemapButtons();
+        tryAutoLoadPublicOutputs();
+
+        window.addEventListener('hashchange', function () {
+          readUrlHash();
+          switchTab(state.activeTab, true);
+          switchMode(state.viewMode, true);
+        });
+
+        window.addEventListener('fullscreenchange', refreshVisualSizes);
+        window.addEventListener('resize', refreshVisualSizes);
+        ['mousemove', 'mousedown', 'touchstart'].forEach(function (ev) {
+          document.addEventListener(ev, resetPresIdleTimer, { passive: true });
+        });
+
+        // Sakelar mode tampilan global
+        document.querySelector('.mode-switcher').addEventListener('click', function (e) {
+          var b = e.target.closest('.mode-btn[data-mode]');
+          if (b) switchMode(b.getAttribute('data-mode'));
+        });
 
         // Tab switching
         document.getElementById('tabBar').addEventListener('click', function (e) {
           var btn = e.target.closest('.tab-btn[data-tab]');
           if (btn) switchTab(btn.getAttribute('data-tab'));
+        });
+
+        // Kontrol Presentasi & Overlay Kode & Pintasan
+        document.getElementById('presPrevBtn').addEventListener('click', function () { stepSlide(-1); });
+        document.getElementById('presNextBtn').addEventListener('click', function () { stepSlide(1); });
+        document.getElementById('presShowCodeBtn').addEventListener('click', function () {
+          updatePresentationOverlayBody();
+          document.getElementById('presCodeOverlay').classList.add('is-open');
+        });
+        document.getElementById('closePresCodeBtn').addEventListener('click', function () {
+          document.getElementById('presCodeOverlay').classList.remove('is-open');
+          resetPresIdleTimer();
+        });
+        document.getElementById('presFullscreenBtn').addEventListener('click', toggleFullscreen);
+        document.getElementById('presExitBtn').addEventListener('click', function () {
+          if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+          switchMode('hasil');
+        });
+
+        document.getElementById('shortcutsHelpBtn').addEventListener('click', function () {
+          document.getElementById('shortcutsModal').classList.toggle('is-open');
+        });
+        document.getElementById('closeShortcutsBtn').addEventListener('click', function () {
+          document.getElementById('shortcutsModal').classList.remove('is-open');
         });
 
         // Tutup notice
@@ -3643,6 +4686,34 @@
         document.getElementById('toggleLoaderBtn').addEventListener('click', function () {
           state.loaderOpen = !state.loaderOpen;
           document.getElementById('loaderDrawer').style.display = state.loaderOpen ? 'block' : 'none';
+        });
+
+        var openFullMapBtn = document.getElementById('openFullMapTabBtn');
+        if (openFullMapBtn) {
+          openFullMapBtn.addEventListener('click', function () { switchTab('klaster'); });
+        }
+
+        document.addEventListener('click', function (e) {
+          var bmBtn = e.target.closest('.toggle-basemap-btn');
+          if (bmBtn) {
+            applyBasemapToAllMaps(state.basemapMode === 'osm' ? 'light' : 'osm');
+            return;
+          }
+          var shareBtn = e.target.closest('.copy-map-link-btn');
+          if (shareBtn) {
+            var baseUrl = window.location.href.split('#')[0];
+            var mapUrl = baseUrl + '#tab=klaster&mode=hasil';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(mapUrl).then(function () {
+                shareBtn.textContent = 'Tautan tersalin';
+                setTimeout(function () { shareBtn.textContent = 'Salin tautan peta'; }, 1800);
+              }).catch(function () {
+                showInfoNotice('Tautan peta publik siap dibagikan', mapUrl);
+              });
+            } else {
+              showInfoNotice('Tautan peta publik siap dibagikan', mapUrl);
+            }
+          }
         });
 
         // Mode A: Google Drive
@@ -3743,7 +4814,7 @@
           }
         });
 
-        // Profil Klaster: Switch Bar/Radar & Edit Nama Klaster (tersimpan di localStorage)
+        // Profil Klaster: Switch Bar/Radar & Edit Nama Klaster
         document.getElementById('profileChartModeGroup').addEventListener('click', function (e) {
           var b = e.target.closest('.seg-btn[data-mode]');
           if (!b) return;
@@ -3760,7 +4831,6 @@
           var cid = inp.getAttribute('data-edit-cluster-name');
           state.clusterNames[String(cid)] = inp.value;
           saveClusterNamesToStorage();
-          // Perbarui label di heatmap & grafik profil tanpa mengganggu fokus input
           var heatLabel = document.querySelector('#profilZHeatmapTable tr[data-heat-cluster="' + cid + '"] .heat-cname');
           if (heatLabel) heatLabel.textContent = getClusterName(cid);
           if (state.charts.profileCompChart && state.data.profilZ && state.data.profilZ.rows) {
@@ -3779,17 +4849,126 @@
           renderCodeAndInterpretationPanels();
         });
 
-        // Salin kode pada panel "Kode dan Interpretasi"
-        document.getElementById('mainContent').addEventListener('click', function (e) {
-          var btn = e.target.closest('.copy-code-btn');
-          if (!btn) return;
-          var pre = btn.closest('.code-details').querySelector('pre');
-          if (!pre) return;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(pre.textContent).then(function () {
-              btn.textContent = 'Tersalin';
-              setTimeout(function () { btn.textContent = 'Salin kode'; }, 1500);
-            });
+        // Delegasi global: salin kode, sorot baris kode, lipat/buka sel, A-/A+, Selengkapnya, unggah .ipynb
+        document.addEventListener('click', function (e) {
+          var copyBtn = e.target.closest('.copy-code-btn');
+          if (copyBtn) {
+            var pre = copyBtn.closest('.code-details').querySelector('pre');
+            if (pre && navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(pre.textContent).then(function () {
+                copyBtn.textContent = 'Tersalin';
+                setTimeout(function () { copyBtn.textContent = 'Salin kode'; }, 1500);
+              });
+            }
+            return;
+          }
+
+          var copyCellBtn = e.target.closest('.copy-cell-btn');
+          if (copyCellBtn) {
+            var cNum = copyCellBtn.getAttribute('data-copy-cell');
+            var rawSrc = cellSourceCache[cNum];
+            if (rawSrc !== undefined && navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(rawSrc).then(function () {
+                copyCellBtn.textContent = 'Tersalin';
+                setTimeout(function () { copyCellBtn.textContent = 'Salin kode'; }, 1500);
+              });
+            }
+            return;
+          }
+
+          var toggleCellBtn = e.target.closest('.toggle-cell-btn');
+          if (toggleCellBtn) {
+            var card = toggleCellBtn.closest('.code-cell-card');
+            card.classList.toggle('is-collapsed');
+            toggleCellBtn.textContent = card.classList.contains('is-collapsed') ? 'Buka' : 'Lipat';
+            return;
+          }
+
+          if (e.target.closest('.toggle-all-cells-btn')) {
+            state.allCellsCollapsed = !state.allCellsCollapsed;
+            renderCodeAndInterpretationPanels();
+            return;
+          }
+
+          if (e.target.closest('.font-dec-btn')) { applyCodeFontSize(state.codeFontSize - 2); return; }
+          if (e.target.closest('.font-inc-btn')) { applyCodeFontSize(state.codeFontSize + 2); return; }
+
+          var codeLine = e.target.closest('.code-line');
+          if (codeLine) {
+            var container = codeLine.closest('.code-lines');
+            var wasFocused = codeLine.classList.contains('is-focused');
+            container.querySelectorAll('.code-line').forEach(function (l) { l.classList.remove('is-focused'); });
+            if (wasFocused) {
+              container.classList.remove('has-focus');
+            } else {
+              codeLine.classList.add('is-focused');
+              container.classList.add('has-focus');
+            }
+            return;
+          }
+
+          var moreBtn = e.target.closest('.toggle-more-btn');
+          if (moreBtn) {
+            var extra = document.getElementById(moreBtn.getAttribute('data-more-target'));
+            if (extra) {
+              var open = extra.hasAttribute('hidden');
+              if (open) {
+                extra.removeAttribute('hidden');
+                moreBtn.textContent = 'Tampilkan ringkas';
+                moreBtn.setAttribute('aria-expanded', 'true');
+              } else {
+                extra.setAttribute('hidden', '');
+                moreBtn.textContent = moreBtn.getAttribute('data-more-label') || 'Selengkapnya';
+                moreBtn.setAttribute('aria-expanded', 'false');
+              }
+            }
+            return;
+          }
+
+          if (e.target.closest('.trigger-ipynb-upload')) {
+            document.getElementById('manualFileInput').click();
+            return;
+          }
+        });
+
+        // Pintasan Keyboard Global (diabaikan saat fokus berada di kolom isian)
+        document.addEventListener('keydown', function (e) {
+          var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
+            return;
+          }
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+          resetPresIdleTimer();
+          var key = e.key;
+
+          if (key === '1') { switchMode('hasil'); }
+          else if (key === '2') { switchMode('kode'); }
+          else if (key === '3') { switchMode('interpretasi'); }
+          else if (key === '4') { switchMode('presentasi'); }
+          else if (key === 'ArrowLeft') { e.preventDefault(); stepSlide(-1); }
+          else if (key === 'ArrowRight') { e.preventDefault(); stepSlide(1); }
+          else if (key === 'c' || key === 'C') {
+            if (state.viewMode === 'presentasi') {
+              var ov = document.getElementById('presCodeOverlay');
+              if (!ov.classList.contains('is-open')) updatePresentationOverlayBody();
+              ov.classList.toggle('is-open');
+            } else if (state.viewMode === 'hasil') {
+              var det = document.querySelector('#ci-' + state.activeTab + ' .code-details');
+              if (det) det.open = !det.open;
+            }
+          }
+          else if (key === 'f' || key === 'F') { toggleFullscreen(); }
+          else if (key === '+' || key === '=') { applyCodeFontSize(state.codeFontSize + 2); }
+          else if (key === '-' || key === '_') { applyCodeFontSize(state.codeFontSize - 2); }
+          else if (key === '?') { document.getElementById('shortcutsModal').classList.toggle('is-open'); }
+          else if (key === 'Escape') {
+            var sm = document.getElementById('shortcutsModal');
+            var ov2 = document.getElementById('presCodeOverlay');
+            if (sm.classList.contains('is-open')) { sm.classList.remove('is-open'); }
+            else if (ov2.classList.contains('is-open')) { ov2.classList.remove('is-open'); }
+            else if (document.fullscreenElement) { toggleFullscreen(); }
+            else if (state.viewMode === 'presentasi') { switchMode('hasil'); }
           }
         });
       });
